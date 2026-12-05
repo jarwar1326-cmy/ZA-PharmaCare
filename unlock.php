@@ -18,8 +18,28 @@ if ($token !== '' && $sec && strtoupper($token) === strtoupper((string)$sec['unl
   <title>Developer Approval</title>
   <script src="assets/js/tailwind.min.js"></script>
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
+  <script src="assets/js/theme.js"></script>
+  <style>
+    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fef7ff; color: #1d1a23; }
+    body.bg-slate-950 { background: #fef7ff; }
+    body > .max-w-sm { background: #fff; color: #1d1a23; border-color: #ccc3d6; border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 26, 35, .08); }
+    .max-w-sm h2 { color: #1d1a23; }
+    .max-w-sm p { color: #4a4453; }
+    .max-w-sm a { background: #420093; color: #fff; }
+    .max-w-sm a:hover { background: #5b21b6; }
+    html.dark-theme body,
+    html.dark-theme body.bg-slate-950 { background: #15121a; color: #e7e0ec; }
+    html.dark-theme body > .max-w-sm { background: #211e27; color: #e7e0ec; border-color: #4a4453; }
+    html.dark-theme .max-w-sm h2 { color: #e7e0ec; }
+    html.dark-theme .max-w-sm p { color: #ccc3d6; }
+  </style>
+  <link rel="stylesheet" href="assets/css/theme.css" />
 </head>
 <body class="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
+  <button type="button" class="theme-toggle theme-toggle-floating" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+    <i class="fa-solid fa-moon" data-theme-icon="dark" aria-hidden="true"></i>
+    <i class="fa-solid fa-sun hidden" data-theme-icon="light" aria-hidden="true"></i>
+  </button>
   <div class="max-w-sm w-full bg-white/10 border border-white/15 rounded-3xl p-8 text-center">
     <?php if ($unlocked): ?>
       <div class="w-16 h-16 mx-auto bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center text-3xl mb-4"><i class="fa-solid fa-circle-check"></i></div>

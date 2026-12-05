@@ -1,0 +1,303 @@
+# ZA-PharmaCare — Project Skills & Architecture Blueprint
+
+> **Living Document:** This file defines the complete structure, architecture, database schema, security model, and features of **ZA-PharmaCare**. It is automatically kept in sync via `AGENTS.md` (AI workflow rule), `.agents/skills/update-project-skills/SKILL.md`, and `scripts/sync_skills.ps1` (also wired to `.git/hooks/pre-commit`).
+
+---
+
+## 1. Project Overview
+
+**ZA-PharmaCare** is an offline-ready PHP Pharmacy Management & Point-of-Sale (POS) web application tailored for Pakistani pharmacies. It uses CSV files as its persistent database, with a request-serialized in-memory SQLite/PDO engine for relational queries. It supports PKR billing, batch & expiry tracking, role-based access for Admin, POS Manager, and Inventory Manager, Excel-compatible exports, and a developer-protected credential lock. PHP `pdo_sqlite` and `zip` extensions are required; MySQL is not required by the runtime.
+
+### Tech Stack & Offline Assets
+- **Backend:** Procedural PHP 8+ with prepared statements, RBAC, and the shared `CsvBackedPDO` adapter.
+- **Database:** The 15 canonical `database/*.csv` files are persistent storage. Each request imports them into SQLite `:memory:`, runs existing relational queries, and writes changes back while holding `database/.database.lock`. The lock serializes requests; SQLite transactions protect a request's in-memory operations, but the CSV files do not provide MySQL-grade crash-atomic multi-table commits or concurrent multi-user scaling.
+- **Frontend Styling & UI:** Local offline assets in `assets/` (zero CDN dependency at runtime):
+  - `assets/js/tailwind.min.js` — Tailwind CSS
+  - `assets/fontawesome/css/all.min.css` & `assets/fontawesome/webfonts/fa-solid-900.woff2` — FontAwesome icons
+  - `assets/js/sweetalert2.all.min.js` — SweetAlert2 toast notifications & confirmation modals
+  - `assets/js/chart.umd.min.js` — Chart.js analytics charts (7-day / 30-day sales & category stock)
+- **Design System:** Royal Purple (`#420093`) & Lavender (`#FEF7FF`) clinical theme documented in [za_pharmacare_mobile_design_system.md](file:///c:/xampp/htdocs/ZA-PharmaCare/za_pharmacare_mobile_design_system.md), applied via [includes/layout_top.php](file:///c:/xampp/htdocs/ZA-PharmaCare/includes/layout_top.php) and [includes/layout_bottom.php](file:///c:/xampp/htdocs/ZA-PharmaCare/includes/layout_bottom.php).
+
+---
+
+## 2. Environment & Configuration (`config.php`)
+
+Developer security keys and fresh-install bootstrap credentials are read from environment variables:
+
+| Env Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `ZA_ADMIN_PASSWORD` | `""` | Optional bootstrap password for the first `admin` account on a fresh CSV database; no default credential is created if unset |
+| `ZA_DEV_EMAIL` | `za.software.solutions1326@gmail.com` | Developer email for security lock alerts (`@mail`) |
+| `ZA_DEV_PHONE` | `03103932884` | Developer WhatsApp number for `locked.php` approval link |
+| `ZA_DEV_MASTER_KEY` | `""` | Optional developer master unlock key checked on `locked.php`; set this in the deployment environment |
+| `ZA_DEV_WEBHOOK_URL` | `""` | Optional webhook URL (`{MSG}` placeholder) for lock notifications |
+
+---
+
+## 3. Core Architecture & Subsystems
+
+### A. Authentication & Role-Based Access Control (RBAC)
+- **Session-based auth:** Managed in `config.php` (`$_SESSION['user_id']`, `$_SESSION['user_name']`, `$_SESSION['username']`, `$_SESSION['role']`).
+- **Roles:**
+  - `Admin` (**Full Access**): Full access to all application pages and management actions.
+  - `POS Manager`: Dashboard (`index.php`) and POS (`pos.php`) only; can complete sales using `api_checkout.php`.
+  - `Inventory Manager`: Dashboard (`index.php`) and Inventory (`inventory.php`) with the dedicated Restock subpage (`restock.php`); can add, edit, restock, and delete medicines.
+  - Existing `Staff` accounts are migrated to `POS Manager` at startup so legacy users receive only the POS role's permitted access.
+- **Guard Helpers in `config.php`:**
+  - `requireLogin()` — Runs `checkSystemLock($pdo)`, enforces `$_SESSION['user_id']`, and refreshes the current role from the database so changed/deleted accounts lose access on their next request.
+  - `requireRole($roles)` — Enforces one or more allowed roles after login.
+  - `isAdmin()` — Returns `true` if `$_SESSION['role'] === 'Admin'`.
+  - `isPosManager()` / `isInventoryManager()` — Check the manager roles; `canManageInventory()` permits Admin and Inventory Manager inventory writes.
+  - `requireAdmin()` — Restricts access to `Admin`.
+  - `e($str)` — XSS output escaping (`htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`).
+
+### B. Developer Security Lock System
+- Protects against unauthorized Admin credential changes or Admin account creation/promotion.
+- **Triggers (`triggerSecurityLock($pdo, $reason)`):**
+  1. Admin updates their own `username` or `password` in `settings.php` (`action=update_profile`).
+  2. Admin creates a new `Admin` user in `settings.php` (`action=add_user`).
+  3. Admin assigns the `Admin` role to a user in `settings.php` (`action=update_role`).
+- **Behavior:**
+  - Generates an 8-char hex `unlock_token`, sets `system_security.is_locked = 1`, logs `SECURITY_LOCK` in `security_logs`, sends email/webhook if configured, and redirects to `locked.php`.
+  - `checkSystemLock($pdo)` blocks all pages (except `locked.php` and `unlock.php`), and `api_checkout.php` rejects checkout requests when `is_locked = 1`.
+  - **Unlock paths:** Enter `DEV_MASTER_KEY` or `unlock_token` on `locked.php` (`SECURITY_LOGS` -> `UNLOCKED`), or click the 1-click link `unlock.php?token=...` (`UNLOCKED_LINK`).
+
+### C. Excel / CSV Auto-Sync Engine (`data/` folder)
+- Automatically creates `data/`, `uploads/`, and `uploads/prescriptions/` folders on startup and writes UTF-8 BOM CSV files (MS Excel compatible) via `writeCsvFile()`:
+  - `data/pos.csv` (`syncPosExcel`) — Itemized line items joined with `sales` (updated on checkout in `api_checkout.php`, online order conversion in `orders.php`, and sale deletion in `sales.php`).
+  - `data/sales.csv` (`syncSalesExcel`) — Invoice summaries with returned medicines, refunded totals, paid/udhar breakdown, and net sales after refunds (updated on checkout, returns, and sale deletion).
+  - `data/inventory.csv` (`syncInventoryExcel`) — `medicines` stock table including manufacturer, batch, manufacturing/expiry dates, quantity, pricing, Rx, and cold-chain flags.
+  - `data/settings.csv` (`syncSettingsExcel`) — Pharmacy branding & registered users list.
+  - `data/customers.csv` (`syncCustomersExcel`) — Customer/patient profiles, chronic conditions, refill schedules, and `udhar_balance`.
+  - `data/purchases.csv` (`syncPurchasesExcel`) — Supplier purchase GRNs and near-expiry supplier returns.
+  - `data/orders.csv` (`syncOrdersExcel`) — Public online pharmacy orders & Rx verification statuses.
+  - `data/udhar.csv` (`syncUdharExcel`) — Customer Udhar & Vasooli Khata transaction ledger.
+  - `syncAllExcelFiles($pdo)` — Rebuilds all 8 report CSVs after a full database restore or manual sync in `backup.php`.
+
+### D. CSV-Backed Relational Database (`includes/csv_database.php`)
+- `CsvBackedPDO` creates the 15-table SQLite in-memory schema (with automatic migration of legacy 14-table CSV directories), imports the canonical `database/<table>.csv` files, translates the MySQL-compatible query forms still used by pages, and persists changed CSV tables at request shutdown.
+- Every request takes an exclusive lock before reading tables and releases it after persistence. `FOR UPDATE` is stripped because the global request lock serializes app access; the CSV backend is a single-user/local deployment design and does not provide crash-atomic commits across files.
+- `exportTableCsv()` and `restoreCsvTables()` support per-table Excel downloads and complete ZIP backup/restore through `backup.php`. The `database/` folder is denied direct HTTP access by `.htaccess`.
+- `scripts/migrate_mysql_to_csv.php` is an optional one-time CLI importer for an existing legacy MySQL installation; it is not included by the website runtime.
+
+### E. Shared Checkout & Udhar Transaction (`config.php`)
+- `executeSaleTransaction($pdo, $items, $meta)` — Shared transaction engine used by both `api_checkout.php` (POS) and `orders.php` (1-click Online Order billing/dispatch), capturing `unit_cost`, `tax_amount`, `fbr_invoice_no`, `doctor_name`, `paid_amount`, `udhar_amount`, updating `customers.total_spent`/`udhar_balance`, and logging `Udhar` entries in `udhar_transactions`. The request-wide CSV lock serializes stock and balance changes.
+
+### F. Shared UI Layout, Quick Page Search & Responsive Navigation
+- `includes/layout_top.php` renders the `<head>` (local Tailwind, FontAwesome, SweetAlert2, Chart.js, shared `assets/css/theme.css` and `assets/js/theme.js`), a distinct dark indigo-midnight sidebar (`#sidebar`) contrasting with the cool-slate/ivory main canvas, multi-color stroked/shadowed box utilities (`.box-blue`, `.box-rose`, `.box-purple`, `.box-amber`, `.box-cyan`, `.box-emerald`, `.box-indigo`, `.box-hover`) with smooth hover lift & button animations, a sticky top header featuring a role-aware **Quick Page Search Bar** (`#quickPageSearch`, `Ctrl+K`) beside the page title, theme toggle, live clock (`#liveClock`), online badge, and current-user photo/name dropdown.
+- `includes/layout_bottom.php` closes `<main>`, renders the minimal centered 2-line **App Footer** (`.app-footer`: `About Developer` & `Software License` interactive modals, `Software by <footer_credit|Zohaib Aslam>`, WhatsApp `DEV_PHONE`, and copyright `<pharmacy_name>`), renders role-based mobile navigation, initializes sidebar/search/dropdown behaviors, updates `#liveClock`, and displays `$_SESSION['flash']` via SweetAlert2 toast.
+- `assets/js/theme.js` restores the saved light/dark mode from browser storage, updates accessible theme toggles, preserves the preference across pages, and updates Chart.js through its raw configuration so charts cannot block theme switching. `assets/css/theme.css` applies shared dark surfaces, white text, white card outlines and subtle shadows, quick-search, input, and print colors; the sign-in and signed-in layouts add its file modification time to the stylesheet URL to avoid stale cached theme rules.
+
+---
+
+## 4. Database Schema (CSV-backed SQLite query schema)
+
+The schema is declared by `CsvBackedPDO::createSchema()` in `includes/csv_database.php`. Each table's current rows are stored in the matching `database/<table>.csv` file; CSV headers define the persistent columns. Full-table CSVs are managed through the Admin backup page. There is no runtime MySQL connection or MySQL schema file.
+
+1. **`users`** — `id`, `name`, `username` (UNIQUE), `password` (bcrypt hash), `role` (`Admin` | `POS Manager` | `Inventory Manager`), `profile_image` (optional uploaded photo path), `created_at`
+2. **`medicines`** — `id`, `name`, `generic_name`, `manufacturer`, `category`, `batch_no`, `manufacturing_date`, `expiry_date`, `quantity`, `cost_price`, `selling_price`, `requires_rx`, `is_cold_chain`, `min_stock`, `created_at`
+3. **`customers`** — `id`, `name`, `phone`, `city`, `address`, `allergies`, `chronic_condition`, `next_refill_date`, `notes`, `total_spent`, `udhar_balance`, `visits`, `created_at`
+4. **`suppliers`** — `id`, `company_name`, `contact_person`, `phone`, `email`, `city`, `license_no`, `balance`, `created_at`
+5. **`purchases`** — `id`, `supplier_id` (FK -> `suppliers.id`), `invoice_no`, `entry_type` (`Purchase` | `Return`), `total_amount`, `paid_amount`, `payment_status`, `notes`, `received_by`, `created_at`
+6. **`purchase_items`** — `id`, `purchase_id` (FK -> `purchases.id` `ON DELETE CASCADE`), `medicine_id`, `medicine_name`, `batch_no`, `manufacturing_date`, `expiry_date`, `quantity`, `unit_cost`, `total_cost`
+7. **`sales`** — `id`, `invoice_no` (UNIQUE, e.g. `ZA-YYMMDD-NNN`), `customer_id`, `customer_name`, `customer_phone`, `doctor_name`, `prescription_ref`, `subtotal`, `discount`, `tax_amount`, `total_amount`, `paid_amount`, `udhar_amount`, `payment_method`, `fbr_invoice_no`, `sold_by`, `created_at`
+8. **`sale_items`** — `id`, `sale_id` (FK -> `sales.id` `ON DELETE CASCADE`), `medicine_id`, `medicine_name`, `quantity`, `unit_price`, `unit_cost`, `total_price`
+9. **`sales_returns`** — `id`, `sale_id` (FK -> `sales.id` `ON DELETE CASCADE`), `invoice_no`, `medicine_id`, `medicine_name`, `quantity`, `refund_amount`, `reason`, `restocked`, `processed_by`, `created_at`
+10. **`online_orders`** — `id`, `order_no` (UNIQUE, `ZAO-YYMMDD-NNN`), `customer_name`, `customer_phone`, `city`, `delivery_address`, `delivery_type`, `payment_method`, `subtotal`, `delivery_fee`, `total_amount`, `prescription_path`, `requires_rx`, `status`, `pharmacist_notes`, `converted_sale_id`, `created_at`
+11. **`online_order_items`** — `id`, `order_id` (FK -> `online_orders.id` `ON DELETE CASCADE`), `medicine_id`, `medicine_name`, `quantity`, `unit_price`, `total_price`
+12. **`udhar_transactions`** — `id`, `customer_id` (FK -> `customers.id` `ON DELETE CASCADE`), `sale_id` (nullable), `txn_type` (`Udhar` | `Payment`), `amount`, `payment_method`, `note`, `recorded_by`, `created_at`
+13. **`pharmacy_settings`** — `id` (`1`), `pharmacy_name`, `tagline`, `phone`, `address`, `license_no`, `fbr_pos_id`, `tax_rate`, `delivery_fee`, `free_delivery_min`, `pharmacist_whatsapp`, `footer_email`, `footer_credit`, `store_enabled`, `logo_path`
+14. **`system_security`** — `id` (`1`), `is_locked`, `lock_reason`, `unlock_token`, `locked_at`
+15. **`security_logs`** — `id`, `event_type`, `details`, `ip_address`, `created_at`
+
+---
+
+## 5. Pages, APIs & Feature Modules
+
+| File | Access | Key Responsibilities & Endpoints |
+| :--- | :--- | :--- |
+| `index.php` | `Admin`, `POS Manager`, `Inventory Manager` | Control Center Dashboard: 5 compact colored KPI boxes (Today's Sales & Profit, Customer Udhar Khata total, Admin-only Pending Online/Rx Orders, Low Stock & Catalog, Expiry & Chronic Refills Due), 7-day revenue line chart, Stock by Category doughnut chart, medicine-wise stock bar chart with quantity tooltips, recent invoices. |
+| `store.php` | `Public` | Responsive e-commerce storefront: illustrated product cards, category search and sorting, OTC/Rx/Cold-Chain filters, generic alternatives, mobile sticky cart, delivery/pickup checkout, prescription upload, pharmacist support, order tracking, footer, and light/dark mode. |
+| `api_order.php` | `Public (JSON)` | Online Order & Tracking API: `GET ?track=<order_no|phone>` returns order status/items; `POST` multipart form validates stock, enforces Rx upload for `requires_rx` items (`uploads/prescriptions/`), saves `online_orders` & syncs `orders.csv`. |
+| `orders.php` | `Admin` | Online Orders & Rx Verification: Status tabs, prescription image/PDF preview modal, `POST action=update_status`, and 1-click `POST action=convert_to_sale` (calls `executeSaleTransaction()` to deduct stock, create invoice & dispatch). |
+| `pos.php` | `Admin`, `POS Manager` | POS Billing Terminal: single-column compact medicine rows with the Add action at each row end, brand/salt/category/manufacturer search, Generic Salt Alternatives modal, Cash/Card/EasyPaisa/**Udhar** payment (with partial cash paid & remaining Udhar), customer selector with allergy alert, Doctor Name & Tax % calculation, checkout via `api_checkout.php`, DRAP/FBR/Udhar/Cold-Chain receipt modal. |
+| `restock.php` | `Admin`, `Inventory Manager` | Dedicated Inventory subpage for restocking: select a medicine, add quantity, and update batch, manufacturing, and expiry dates; syncs `inventory.csv`. |
+| `api_checkout.php` | `Admin`, `POS Manager` (JSON) | Transactional Checkout API: Validates system lock, session, and current database role; delegates to `executeSaleTransaction($pdo, ...)` (supporting Udhar credit) and returns JSON receipt payload. |
+| `inventory.php` | `Admin`, `Inventory Manager` | Medicine Inventory: Search + category + stock filters. Admin and Inventory Manager POST actions: `add`, `edit`, `delete` with manufacturer, batch, manufacturing/expiry dates, quantity, pricing, and minimum stock; Rx/cold-chain flags remain stored for online/POS behavior but are not edited here. Restocking is handled by `restock.php`; syncs `inventory.csv`. |
+| `customers.php` | `Admin` | Customer Management & Udhar Khata: Overview header with date badge, 2 outlined KPI cards (`Total Customers` amber & `Total Outstanding Debt` red), search + sort (`Name A-Z`, `Highest Debt`, `Udhar Pending Only`, `Refill Due`, `Newest`), `Print / Save PDF`, `Add Udhar`, `Add Customer`, burnt-amber table header (`SR #`, `Customer Name`, `Contact Info`, `Address`, `Outstanding Debt`, `Actions` with Vasooli & Khata Ledger modal + WhatsApp reminder), `POST action=udhar_entry`, syncs `customers.csv` & `udhar.csv`. |
+| `purchases.php` | `Admin` | Suppliers, Purchase GRN & Returns: Distributor ledger + balance payments, Stock Receiving (`Purchase` updates qty/batch/manufacturing/expiry/cost), Near-Expiry Supplier Returns (`Return` deducts stock + credits balance), 60-day near-expiry candidates, syncs `purchases.csv` & `inventory.csv`. |
+| `sales.php` | `Admin` | Sales History & Returns: exact-date filter, Udhar badges, net totals after refunds, returned quantities/status on invoices, filtered CSV export and print-to-PDF, `GET ?ajax_id=<id>` return-aware receipt loader, `POST action=return_sale` (partial/full refund with optional inventory restock), `POST action=delete_sale` (restores stock not already restocked by returns and rolls back linked customer Udhar). |
+| `reports.php` | `Admin` | Reports, Profit & Closing: period filter (`today`, `7days`, `30days`, `all`) or exact sales date (`?date=YYYY-MM-DD`), Gross Profit & Margin %, COGS, Returns, Cash/Card/EasyPaisa closing breakdown, Top Selling Medicines, filtered CSV export (`?export=1`), print-to-PDF, charts & stock finder. |
+| `backup.php` | `Admin` | CSV Database & Excel Data: `GET ?action=download_database` downloads all 15 canonical table CSVs in a ZIP; `POST action=restore_database` restores a full ZIP; `GET ?download_table=<table>` downloads a canonical table; `GET ?download_csv=pos\|sales\|inventory\|settings\|customers\|purchases\|orders\|udhar` downloads derived reports; `POST action=sync_excel` refreshes reports; security audit logs. |
+| `settings.php` | All signed-in roles for own profile; `Admin` for management | User profile/password (`?tab=users`); Admin can upload/update user photos, add users, update roles, and delete users. Admin-only branding (`?tab=branding`) manages pharmacy info, DRAP license, FBR POS ID, tax %, delivery fee/threshold, WhatsApp, `footer_email`, `footer_credit`, store toggle, and logo. Admin profile credential changes retain the security lock trigger. |
+| `login.php` | `Public` | Responsive split-screen sign-in; on mobile, the pharmacy overview, features, and developer introduction appear above the login form. Includes persistent light/dark mode toggle with high-contrast dark surfaces/text and white outlines, lock check, optional `ZA_ADMIN_PASSWORD` bootstrap, `password_verify()` login, role redirect, and public store link. |
+| `logout.php` | `Public` | Destroys PHP session and redirects to `login.php`. |
+| `locked.php` | `Public` | Security Lock screen with persistent light/dark mode toggle, lock reason/time, WhatsApp notify link (`DEV_PHONE`), and Master Key / Approval Code unlock form. |
+| `unlock.php` | `Public` | 1-click Developer unlock endpoint (`GET ?token=...`) with persistent light/dark mode toggle. |
+
+---
+
+## 6. Auto-Synchronized Project Structure & Symbols
+
+<!-- AUTO-STRUCTURE:START -->
+_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-05 18:03:18`._
+
+### Directory Tree
+```text
+ZA-PharmaCare/
+├── .agents/
+│   └── skills/
+│       └── update-project-skills/
+│           └── SKILL.md
+├── assets/
+│   ├── css/
+│   │   └── theme.css
+│   ├── fontawesome/
+│   │   ├── css/
+│   │   │   └── all.min.css
+│   │   └── webfonts/
+│   │       └── fa-solid-900.woff2
+│   └── js/
+│       ├── chart.umd.min.js
+│       ├── sweetalert2.all.min.js
+│       ├── tailwind.min.js
+│       └── theme.js
+├── data/
+│   ├── customers.csv
+│   ├── inventory.csv
+│   ├── orders.csv
+│   ├── pos.csv
+│   ├── purchases.csv
+│   ├── sales.csv
+│   └── settings.csv
+├── database/
+│   ├── .htaccess
+│   ├── customers.csv
+│   ├── medicines.csv
+│   ├── online_order_items.csv
+│   ├── online_orders.csv
+│   ├── pharmacy_settings.csv
+│   ├── purchase_items.csv
+│   ├── purchases.csv
+│   ├── sale_items.csv
+│   ├── sales.csv
+│   ├── sales_returns.csv
+│   ├── security_logs.csv
+│   ├── suppliers.csv
+│   ├── system_security.csv
+│   ├── udhar_transactions.csv
+│   └── users.csv
+├── includes/
+│   ├── csv_database.php
+│   ├── layout_bottom.php
+│   └── layout_top.php
+├── scripts/
+│   ├── migrate_mysql_to_csv.php
+│   └── sync_skills.ps1
+├── uploads/
+│   ├── prescriptions/
+│   │   ├── rx_20261203_034953_0af584.jpg
+│   │   └── rx_20261204_044439_7c15f1.jpg
+│   └── logo_1796250485.jpg
+├── .gitignore
+├── AGENTS.md
+├── api_checkout.php
+├── api_order.php
+├── backup.php
+├── config.php
+├── customers.php
+├── index.php
+├── inventory.php
+├── locked.php
+├── login.php
+├── logout.php
+├── orders.php
+├── pos.php
+├── purchases.php
+├── reports.php
+├── restock.php
+├── sales.php
+├── settings.php
+├── skills.md
+├── store.php
+├── unlock.php
+└── za_pharmacare_mobile_design_system.md
+```
+
+### Discovered PHP Routes & Actions
+| File | Auth Guard | Page Title | POST Actions / GET Params |
+| :--- | :--- | :--- | :--- |
+| `api_checkout.php` | `JSON Session + Lock` | `-` | JSON `POST` (`items`, `customer_name`, `payment_method`, `discount`) |
+| `api_order.php` | `JSON Session + Lock` | `-` | GET: `track` |
+| `backup.php` | `requireAdmin()` | `Database Backup & Excel Data` | POST: `sync_excel`, `restore_database`; GET: `download_csv`, `download_table`, `action` |
+| `config.php` | `Core Bootstrap` | `-` | - |
+| `customers.php` | `requireAdmin()` | `Customer Management` | POST: `add`, `edit`, `udhar_entry`, `delete`; GET: `ajax_ledger`, `filter` |
+| `includes/csv_database.php` | `Partial` | `-` | - |
+| `includes/layout_bottom.php` | `Partial` | `-` | - |
+| `includes/layout_top.php` | `Partial` | `-` | - |
+| `index.php` | `requireRole()` | `Dashboard` | - |
+| `inventory.php` | `requireRole()` | `Medicine Inventory` | POST: `add`, `edit`, `delete` |
+| `locked.php` | `Public` | `-` | POST (`approval_code`) |
+| `login.php` | `Public` | `-` | POST (`username`, `password`) |
+| `logout.php` | `Public` | `-` | - |
+| `orders.php` | `requireAdmin()` | `Online Orders & Rx Verification` | POST: `update_status`, `convert_to_sale`; GET: `status` |
+| `pos.php` | `requireRole()` | `POS / Billing Terminal` | - |
+| `purchases.php` | `requireAdmin()` | `Suppliers, Purchase GRN & Returns` | POST: `add_supplier`, `pay_supplier`, `add_purchase` |
+| `reports.php` | `requireAdmin()` | `Financial Reports` | GET: `date`, `period`, `export` |
+| `restock.php` | `requireRole()` | `Restock Inventory` | POST (`medicine_id`, `add_qty`, `batch_no`, `manufacturing_date`, `expiry_date`) |
+| `sales.php` | `requireAdmin()` | `Sales History & Transaction Log` | POST: `delete_sale`, `return_sale`; GET: `ajax_id`, `date`, `period`, `export` |
+| `scripts/migrate_mysql_to_csv.php` | `Public` | `-` | - |
+| `settings.php` | `requireLogin()` | `-` | POST: `update_profile`, `update_branding`, `update_user_photo`, `add_user`, `update_role`, `delete_user`; GET: `tab` |
+| `store.php` | `Public` | `-` | - |
+| `unlock.php` | `Public` | `-` | GET: `token` |
+
+### Discovered `config.php` Helper Functions
+- `writeCsvFile($filename, $headers, $rows)`
+- `syncPosExcel($pdo)`
+- `syncSalesExcel($pdo)`
+- `syncInventoryExcel($pdo)`
+- `syncSettingsExcel($pdo)`
+- `syncCustomersExcel($pdo)`
+- `syncUdharExcel($pdo)`
+- `syncPurchasesExcel($pdo)`
+- `syncOrdersExcel($pdo)`
+- `syncAllExcelFiles($pdo)`
+- `executeSaleTransaction($pdo, array $items, array $meta = [])`
+- `getPharmacySettings($pdo)`
+- `checkSystemLock($pdo)`
+- `triggerSecurityLock($pdo, $reason)`
+- `requireLogin()`
+- `isPosManager()`
+- `isInventoryManager()`
+- `canManageInventory()`
+- `requireRole($roles)`
+- `isAdmin()`
+- `requireAdmin()`
+- `e($str)`
+
+### Discovered Database Tables
+- `pharmacy_settings` (`includes/csv_database.php`)
+- `sales_returns` (`includes/csv_database.php`)
+- `suppliers` (`includes/csv_database.php`)
+- `purchases` (`includes/csv_database.php`)
+- `customers` (`includes/csv_database.php`)
+- `medicines` (`includes/csv_database.php`)
+- `udhar_transactions` (`includes/csv_database.php`)
+- `security_logs` (`includes/csv_database.php`)
+- `sale_items` (`includes/csv_database.php`)
+- `online_order_items` (`includes/csv_database.php`)
+- `sales` (`includes/csv_database.php`)
+- `users` (`includes/csv_database.php`)
+- `system_security` (`includes/csv_database.php`)
+- `online_orders` (`includes/csv_database.php`)
+- `purchase_items` (`includes/csv_database.php`)
+<!-- AUTO-STRUCTURE:END -->
+
+---
+
+## 7. Conventions for Adding Future Features
+
+1. **Bootstrap & Auth:** Start every new page with `require_once 'config.php';` followed by `requireLogin();` or `requireAdmin();`. For JSON APIs, check `system_security.is_locked` and `$_SESSION['user_id']` (see `api_checkout.php`).
+2. **Layout & Styling:** Wrap UI pages with `include 'includes/layout_top.php';` and `include 'includes/layout_bottom.php';` and follow [za_pharmacare_mobile_design_system.md](file:///c:/xampp/htdocs/ZA-PharmaCare/za_pharmacare_mobile_design_system.md). Keep all assets local under `assets/`.
+3. **Database & Excel Sync:** Add a new table/column to `CsvBackedPDO::createSchema()` and every corresponding canonical `database/*.csv` header; update CSV import/export compatibility and full backup/restore as needed. Call the relevant `sync*Excel($pdo)` helper after mutations.
+4. **Auto-Update `skills.md`:** Whenever a feature, file, table, or action is added or modified, update Sections 3–5 of `skills.md` and run `powershell -ExecutionPolicy Bypass -File scripts/sync_skills.ps1` (also triggered automatically on `git commit` via `.git/hooks/pre-commit`).

@@ -34,13 +34,32 @@ $waLink = "https://wa.me/" . DEV_PHONE . "?text=" . $waText;
   <title>Website Restricted | <?= e($pharmacy['pharmacy_name']) ?></title>
   <script src="assets/js/tailwind.min.js"></script>
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
+  <script src="assets/js/theme.js"></script>
   <style>
-    body { font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fef7ff; color: #1d1a23; }
     @keyframes pulseRing { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.08); opacity: 0.85; } }
     .lock-pulse { animation: pulseRing 2s ease-in-out infinite; }
+    body.bg-slate-950 { background: #fef7ff; }
+    body > .max-w-md { background: #fff; color: #1d1a23; border-color: #ccc3d6; border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 26, 35, .08); backdrop-filter: none; }
+    .max-w-md > h1 { color: #1d1a23; }
+    .max-w-md input { background: #f9f1fd; border-color: #ccc3d6; color: #1d1a23; border-radius: 12px; }
+    .max-w-md a.bg-emerald-600 { background: #420093; }
+    .max-w-md a.bg-emerald-600:hover { background: #5b21b6; }
+    .max-w-md button[type="submit"] { background: #420093; color: #fff; }
+    .max-w-md button[type="submit"]:hover { background: #5b21b6; }
+    html.dark-theme body,
+    html.dark-theme body.bg-slate-950 { background: #15121a; color: #e7e0ec; }
+    html.dark-theme body > .max-w-md { background: #211e27; color: #e7e0ec; border-color: #4a4453; }
+    html.dark-theme .max-w-md > h1 { color: #e7e0ec; }
+    html.dark-theme .max-w-md input { background: #1d1a23; border-color: #4a4453; color: #e7e0ec; }
   </style>
+  <link rel="stylesheet" href="assets/css/theme.css" />
 </head>
 <body class="min-h-screen bg-slate-950 flex items-center justify-center p-4 text-white">
+  <button type="button" class="theme-toggle theme-toggle-floating" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+    <i class="fa-solid fa-moon" data-theme-icon="dark" aria-hidden="true"></i>
+    <i class="fa-solid fa-sun hidden" data-theme-icon="light" aria-hidden="true"></i>
+  </button>
 
   <div class="max-w-md w-full bg-white/[0.06] backdrop-blur-2xl border border-rose-500/30 rounded-3xl p-8 shadow-2xl text-center">
     <div class="w-20 h-20 mx-auto rounded-full bg-rose-500/20 border-2 border-rose-500 flex items-center justify-center text-rose-400 text-3xl mb-5 lock-pulse">

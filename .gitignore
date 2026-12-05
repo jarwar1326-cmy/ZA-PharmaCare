@@ -1,5 +1,8 @@
 .env
 .env.*
 data/*.csv
+database/*.csv
+database/.database.lock
+database/*.tmp
 uploads/
 *.log
