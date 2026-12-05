@@ -140,7 +140,7 @@ The schema is declared by `CsvBackedPDO::createSchema()` in `includes/csv_databa
 ## 6. Auto-Synchronized Project Structure & Symbols
 
 <!-- AUTO-STRUCTURE:START -->
-_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-05 18:03:18`._
+_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-05 19:23:10`._
 
 ### Directory Tree
 ```text
@@ -214,6 +214,7 @@ ZA-PharmaCare/
 ├── orders.php
 ├── pos.php
 ├── purchases.php
+├── README.md
 ├── reports.php
 ├── restock.php
 ├── sales.php
