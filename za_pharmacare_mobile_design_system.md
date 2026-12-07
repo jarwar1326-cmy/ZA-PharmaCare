@@ -171,6 +171,8 @@ typography:
     letterSpacing: 0px
 ```
 
+Desktop sidebar navigation uses a clear system-native `Segoe UI Variable`/`Segoe UI` sans-serif stack at 15px semibold, with 42px minimum-height primary links and 38px nested links. The collapsed icon rail keeps its compact icon-only layout.
+
 ## Layout & Spacing
 
 Mobile-first **Fluid Grid** at `390px` viewport width with `16px` horizontal page margins, `12px` card gutters, and a `4px` base grid. Primary destination screens share a sticky top app bar (`56px` height) and a fixed bottom navigation bar (`68px` height) with role-appropriate destinations. `More` opens an upward menu containing the remaining pages allowed for that role; it does not navigate directly to Settings. Keep `pb-24` clearance on `<main>` so content never hides behind the bottom dock or sticky checkout bar.
@@ -186,7 +188,7 @@ spacing:
   page-margin: 16px
 ```
 
-On desktop, keep the sidebar fixed to the viewport: its navigation list scrolls independently while the pharmacy header and signed-in user/actions remain visible.
+On desktop, keep the sidebar fixed to the viewport: its navigation list scrolls independently while the pharmacy header and signed-in user/actions remain visible. At mobile widths, hide the desktop sidebar and its toggle; use the fixed bottom navigation for page access.
 
 ## Color Modes
 

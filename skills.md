@@ -84,7 +84,7 @@ Developer security keys and fresh-install bootstrap credentials are read from en
 - `executeSaleTransaction($pdo, $items, $meta)` — Transaction engine used by `api_checkout.php` (POS), capturing `unit_cost`, `tax_amount`, `fbr_invoice_no`, `doctor_name`, `paid_amount`, `udhar_amount`, updating `customers.total_spent`/`udhar_balance`, and logging `Udhar` entries in `udhar_transactions`. The request-wide CSV lock serializes stock and balance changes.
 
 ### F. Shared UI Layout, Quick Page Search & Responsive Navigation
-- `includes/layout_top.php` renders the `<head>` (local Tailwind, FontAwesome, SweetAlert2, Chart.js, shared `assets/css/theme.css` and `assets/js/theme.js`), a 240px warm charcoal sidebar (`#sidebar`) that collapses to a 76px icon rail on desktop and hides as an overlay on mobile, with one burnt-orange hamburger toggle that moves into the rail when collapsed, shared orange brand actions and warm surfaces, a sticky top header with compact page titles and a 260px-max role-aware **Quick Page Search Bar** (`#quickPageSearch`, `Ctrl+K`), theme toggle, live clock (`#liveClock`), online badge, and current-user photo/name dropdown.
+- `includes/layout_top.php` renders the `<head>` (local Tailwind, FontAwesome, SweetAlert2, Chart.js, shared `assets/css/theme.css` and `assets/js/theme.js`), a 240px warm charcoal sidebar (`#sidebar`) with 15px semibold Segoe UI Variable navigation links and slightly larger click areas; it collapses to a 76px icon rail on desktop and is fully hidden with its toggle on mobile, where the bottom navigation provides page access. A burnt-orange hamburger toggle moves into the rail when collapsed on desktop. The layout also provides shared orange brand actions and warm surfaces, a sticky top header with compact page titles and a 260px-max role-aware **Quick Page Search Bar** (`#quickPageSearch`, `Ctrl+K`), theme toggle, live clock (`#liveClock`), online badge, and current-user photo/name dropdown.
 - `includes/layout_bottom.php` closes `<main>`, renders the minimal centered 2-line **App Footer** (`.app-footer`: `About Developer` & `Software License` interactive modals, `Software by <footer_credit|Zohaib Aslam>`, WhatsApp `DEV_PHONE`, and copyright `<pharmacy_name>`), renders role-based mobile navigation, initializes sidebar/search/dropdown behaviors, updates `#liveClock`, and displays `$_SESSION['flash']` via SweetAlert2 toast.
 - `assets/js/theme.js` restores the saved light/dark mode from browser storage, updates accessible theme toggles, preserves the preference across pages, and updates Chart.js through its raw configuration so charts cannot block theme switching. `assets/css/theme.css` applies the orange/cream palette across shared and public pages, warm dark surfaces, consistent action colors, gentle hover/transition effects, reduced-motion support, quick-search, input, and print colors; pages add the stylesheet modification time to its URL to avoid stale cached theme rules.
 
@@ -135,7 +135,7 @@ The 13-table schema is declared by `CsvBackedPDO::createSchema()` in `includes/c
 ## 6. Auto-Synchronized Project Structure & Symbols
 
 <!-- AUTO-STRUCTURE:START -->
-_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-07 16:50:08`._
+_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-07 17:02:52`._
 
 ### Directory Tree
 ```text
@@ -144,6 +144,9 @@ ZA-PharmaCare/
 │   └── skills/
 │       └── update-project-skills/
 │           └── SKILL.md
+├── .github/
+│   └── workflows/
+│       └── main.yml
 ├── assets/
 │   ├── css/
 │   │   └── theme.css

@@ -117,6 +117,22 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       border: 1px solid transparent;
       transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
     }
+    #sidebar nav > a,
+    #sidebar nav > div > a {
+      min-height: 42px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    #sidebar nav > div > a {
+      min-height: 38px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+      font-size: 13px;
+    }
     #sidebar nav a[class*="from-emerald-"] {
       background: linear-gradient(90deg, #df5b00 0%, #b94700 100%);
       color: #ffffff;
@@ -272,6 +288,8 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #fff1e8; color: #963b00; }
     @keyframes moreMenuRise { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @media (max-width: 767px) {
+      #sidebar,
+      .sidebar-toggle { display: none; }
       .sidebar-reopen { top: 68px; }
       main[class] { padding: 16px 16px 24px; }
       .app-footer { padding-bottom: 88px; }
