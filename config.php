@@ -11,7 +11,7 @@ define('DEV_WEBHOOK_URL', getenv('ZA_DEV_WEBHOOK_URL') ?: '');
 require_once __DIR__ . '/includes/csv_database.php';
 $pdo = new CsvBackedPDO(__DIR__ . '/database');
 
-foreach (['data', 'uploads', 'uploads/prescriptions'] as $directory) {
+foreach (['data', 'uploads'] as $directory) {
     $path = __DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $directory);
     if (!is_dir($path) && !mkdir($path, 0755, true) && !is_dir($path)) {
         throw new RuntimeException("Could not create the $directory folder.");
@@ -100,15 +100,6 @@ function syncPurchasesExcel($pdo) {
     writeCsvFile('purchases.csv', ['Supplier Invoice', 'Type', 'Supplier Company', 'Total (PKR)', 'Paid (PKR)', 'Status', 'Handled By', 'Date & Time'], $rows);
 }
 
-function syncOrdersExcel($pdo) {
-    $rows = $pdo->query("
-        SELECT o.order_no, o.created_at, o.customer_name, o.customer_phone, o.city, o.delivery_type, o.payment_method, o.total_amount, o.requires_rx, o.status
-        FROM online_orders o
-        ORDER BY o.id DESC
-    ")->fetchAll(PDO::FETCH_NUM);
-    writeCsvFile('orders.csv', ['Order No', 'Date & Time', 'Customer', 'Phone', 'City', 'Delivery Type', 'Payment', 'Total (PKR)', 'Rx Required', 'Status'], $rows);
-}
-
 function syncAllExcelFiles($pdo) {
     syncPosExcel($pdo);
     syncSalesExcel($pdo);
@@ -116,7 +107,6 @@ function syncAllExcelFiles($pdo) {
     syncSettingsExcel($pdo);
     syncCustomersExcel($pdo);
     syncPurchasesExcel($pdo);
-    syncOrdersExcel($pdo);
     syncUdharExcel($pdo);
 }
 
@@ -264,8 +254,7 @@ function getPharmacySettings($pdo) {
         'pharmacy_name' => 'ZA-PharmaCare', 'tagline' => 'Smart Pharmacy Suite',
         'phone' => '+92 300 0000000', 'address' => 'Pakistan', 'logo_path' => null,
         'license_no' => 'DRAP-LHR-001', 'fbr_pos_id' => '', 'tax_rate' => 0.00,
-        'delivery_fee' => 150.00, 'free_delivery_min' => 2500.00,
-        'pharmacist_whatsapp' => '+92 300 0000000', 'footer_email' => '', 'footer_credit' => '', 'store_enabled' => 1
+        'footer_email' => '', 'footer_credit' => ''
     ];
 }
 

@@ -1,13 +1,12 @@
 # ZA-PharmaCare
 
-An offline-ready pharmacy management and point-of-sale (POS) web application for Pakistani pharmacies. ZA-PharmaCare brings medicine inventory, counter billing, online orders, customer credit (`Udhar`), and business reports into one responsive workspace.
+An offline-ready pharmacy management and point-of-sale (POS) web application for Pakistani pharmacies. ZA-PharmaCare brings medicine inventory, counter billing, customer credit (`Udhar`), and business reports into one responsive workspace.
 
 ## Features
 
 - **Dashboard:** Sales and profit summaries, stock and expiry alerts, refill reminders, and inventory charts.
 - **POS and sales:** Fast billing, multiple payment methods, partial payments and Udhar, receipts, returns, and refunds.
 - **Inventory:** Medicine catalog, batch and expiry tracking, stock levels, and restocking.
-- **Online pharmacy:** Public storefront, prescription uploads, order tracking, pharmacist review, and order-to-sale conversion.
 - **Customers and suppliers:** Customer profiles, Udhar ledger, supplier balances, purchase receiving, and near-expiry returns.
 - **Reports and backups:** Sales and profit reports, CSV exports, and database backup/restore.
 - **Access control:** Admin, POS Manager, and Inventory Manager roles with server-side access checks.

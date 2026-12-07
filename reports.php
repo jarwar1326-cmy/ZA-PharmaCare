@@ -31,7 +31,6 @@ $whereSql = "1=1";
 $retWhereSql = "1=1";
 $txnWhereSql = "1=1";
 $purWhereSql = "1=1";
-$ordWhereSql = "1=1";
 $whereParams = [];
 $retWhereParams = [];
 $periodLabel = "All Time";
@@ -42,7 +41,6 @@ if ($period === 'today') {
     $retWhereSql = "DATE(created_at) = CURDATE()";
     $txnWhereSql = "DATE(created_at) = CURDATE()";
     $purWhereSql = "DATE(created_at) = CURDATE()";
-    $ordWhereSql = "DATE(created_at) = CURDATE()";
     $periodLabel = "Today (" . date('d M Y') . ")";
     $periodShort = "TODAY";
 } elseif ($period === '7days') {
@@ -50,7 +48,6 @@ if ($period === 'today') {
     $retWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
     $txnWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
     $purWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
-    $ordWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
     $periodLabel = "Last 7 Days";
     $periodShort = "7 DAYS";
 } elseif ($period === '30days') {
@@ -58,7 +55,6 @@ if ($period === 'today') {
     $retWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
     $txnWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
     $purWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
-    $ordWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
     $periodLabel = "Last 30 Days";
     $periodShort = "30 DAYS";
 } elseif ($period === 'month') {
@@ -67,7 +63,6 @@ if ($period === 'today') {
     $retWhereSql = "created_at >= '$monthStart'";
     $txnWhereSql = "created_at >= '$monthStart'";
     $purWhereSql = "created_at >= '$monthStart'";
-    $ordWhereSql = "created_at >= '$monthStart'";
     $periodLabel = "This Month (" . date('M Y') . ")";
     $periodShort = "THIS MONTH";
 } elseif ($period === 'year') {
@@ -75,7 +70,6 @@ if ($period === 'today') {
     $retWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)";
     $txnWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)";
     $purWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)";
-    $ordWhereSql = "created_at >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)";
     $periodLabel = "Last 1 Year";
     $periodShort = "1 YEAR";
 }
@@ -87,7 +81,6 @@ if ($reportDateValue) {
     $retWhereSql = 'sale_id IN (SELECT id FROM sales WHERE created_at >= ? AND created_at < ?)';
     $txnWhereSql = 'created_at >= ? AND created_at < ?';
     $purWhereSql = 'created_at >= ? AND created_at < ?';
-    $ordWhereSql = 'created_at >= ? AND created_at < ?';
     $whereParams = [$dateStart, $dateEnd];
     $retWhereParams = $whereParams;
     $periodLabel = 'Sales on ' . $reportDateValue->format('d M Y');
@@ -161,10 +154,6 @@ $periodReturnUnits = (int)($retRow['qty'] ?? 0);
 
 $periodVasooli = (float)$runReportQuery("SELECT COALESCE(SUM(amount), 0) FROM udhar_transactions WHERE txn_type = 'Payment' AND $txnWhereSql", $whereParams)->fetchColumn();
 $periodSupplierPaid = (float)$runReportQuery("SELECT COALESCE(SUM(paid_amount), 0) FROM purchases WHERE entry_type = 'Purchase' AND $purWhereSql", $whereParams)->fetchColumn();
-$ordRow = $runReportQuery("SELECT COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS amt FROM online_orders WHERE status != 'Cancelled' AND $ordWhereSql", $whereParams)->fetch();
-$periodOnlineCount = (int)($ordRow['cnt'] ?? 0);
-$periodOnlineTotal = (float)($ordRow['amt'] ?? 0);
-
 $netSales = max(0, $periodTotal - $periodReturns);
 $grossProfitBeforeRet = $periodTotal - $periodCogs;
 $netProfit = $netSales - $periodCogs;
@@ -250,7 +239,7 @@ include 'includes/layout_top.php';
   <?php if ($reportDate !== ''): ?><a href="reports.php?period=today" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Reset</a><?php endif; ?>
 </form>
 
-<!-- 8 Top-Bordered Accent Metric Cards (2 Rows of 4, Matching Reference Image 1) -->
+<!-- Financial metric cards -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
   <div class="animate-fade-up box-hover bg-white p-5 rounded-2xl border border-slate-200 border-t-4" style="border-top-color: #0d9488;">
     <p class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700">SALES (<?= e($periodShort) ?>)</p>
@@ -277,7 +266,7 @@ include 'includes/layout_top.php';
   </a>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
   <a href="sales.php" class="animate-fade-up delay-1 box-hover bg-white p-5 rounded-2xl border border-slate-200 border-t-4 block" style="border-top-color: #ea580c;">
     <p class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">RETURNED PRODUCTS</p>
     <h3 class="text-2xl font-extrabold text-slate-900 mt-1.5 counter"><?= $periodReturnUnits ?></h3>
@@ -296,11 +285,6 @@ include 'includes/layout_top.php';
     <p class="text-[10px] font-bold uppercase text-slate-400 mt-2">TOTAL PAYMENTS TO DEALERS</p>
   </a>
 
-  <a href="orders.php" class="animate-fade-up delay-3 box-hover bg-white p-5 rounded-2xl border border-slate-200 border-t-4 block" style="border-top-color: #059669;">
-    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">ONLINE STORE ORDERS</p>
-    <h3 class="text-2xl font-extrabold text-slate-900 mt-1.5 counter">Rs. <?= number_format($periodOnlineTotal, 0) ?></h3>
-    <p class="text-[10px] font-bold uppercase text-slate-400 mt-2"><?= $periodOnlineCount ?> ONLINE ORDERS</p>
-  </a>
 </div>
 
 <!-- 3-Column Hero Section: Net Profit Card + Period Performance + Receivables/Payables (Matching Image 1) -->

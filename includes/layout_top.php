@@ -1,7 +1,6 @@
 <?php
 $currentPage = basename($_SERVER['PHP_SELF']);
 $pharmacy = getPharmacySettings($pdo);
-$pendingOrderBadge = (int)$pdo->query("SELECT COUNT(*) FROM online_orders WHERE status IN ('Pending', 'Rx Verification', 'Approved')")->fetchColumn();
 $udharCustomerBadge = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $userProfileImage = $_SESSION['profile_image'] ?? '';
 $userProfileImageExists = $userProfileImage !== '' && is_file(dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $userProfileImage));
@@ -13,14 +12,12 @@ $quickNavPages = [
     ['title' => 'Medicine Inventory', 'url' => 'inventory.php', 'icon' => 'fa-pills', 'keywords' => 'inventory stock medicine batch expiry rx cold chain', 'allow' => (isAdmin() || isInventoryManager())],
     ['title' => 'Restock Inventory', 'url' => 'restock.php', 'icon' => 'fa-boxes-stacked', 'keywords' => 'restock add stock batch expiry', 'allow' => canManageInventory()],
     ['title' => 'Sales History & Returns', 'url' => 'sales.php', 'icon' => 'fa-file-invoice-dollar', 'keywords' => 'sales invoices history return refund print', 'allow' => isAdmin()],
-    ['title' => 'Online Orders & Rx', 'url' => 'orders.php', 'icon' => 'fa-truck-fast', 'keywords' => 'online orders rx prescription delivery dispatch', 'allow' => isAdmin()],
     ['title' => 'Customers & Udhar Khata', 'url' => 'customers.php', 'icon' => 'fa-users', 'keywords' => 'customers patients udhar khata credit vasooli payment refill', 'allow' => isAdmin()],
     ['title' => 'Suppliers & Purchase PO', 'url' => 'purchases.php', 'icon' => 'fa-truck-ramp-box', 'keywords' => 'suppliers distributors purchase grn return expiry', 'allow' => isAdmin()],
     ['title' => 'Reports, Profit & Closing', 'url' => 'reports.php', 'icon' => 'fa-chart-line', 'keywords' => 'reports profit cogs closing register export', 'allow' => isAdmin()],
     ['title' => 'Backup & Excel Data', 'url' => 'backup.php', 'icon' => 'fa-database', 'keywords' => 'backup restore zip csv excel logs', 'allow' => isAdmin()],
     ['title' => 'User & Access Settings', 'url' => 'settings.php?tab=users', 'icon' => 'fa-gear', 'keywords' => 'settings profile password users roles', 'allow' => true],
-    ['title' => 'Pharmacy Branding & Footer', 'url' => 'settings.php?tab=branding', 'icon' => 'fa-store', 'keywords' => 'branding logo pharmacy license tax delivery footer', 'allow' => isAdmin()],
-    ['title' => 'Online Storefront (Public)', 'url' => 'store.php', 'icon' => 'fa-bag-shopping', 'keywords' => 'store ecommerce public shop', 'allow' => isAdmin(), 'external' => true],
+    ['title' => 'Pharmacy Branding & Footer', 'url' => 'settings.php?tab=branding', 'icon' => 'fa-store', 'keywords' => 'branding logo pharmacy license tax footer', 'allow' => isAdmin()],
 ];
 $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !empty($p['allow'])));
 ?>
@@ -38,17 +35,17 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
   <style>
     :root {
       color-scheme: light;
-      --pharmacy-primary: #4f46e5;
-      --pharmacy-primary-container: #4338ca;
-      --pharmacy-accent: #06b6d4;
-      --pharmacy-background: #eef2f9;
+      --pharmacy-primary: #df5b00;
+      --pharmacy-primary-container: #b94700;
+      --pharmacy-accent: #f29a64;
+      --pharmacy-background: #fff8f2;
       --pharmacy-surface: #ffffff;
-      --pharmacy-on-surface: #0f172a;
-      --pharmacy-outline: #cbd5e1;
+      --pharmacy-on-surface: #2b1b12;
+      --pharmacy-outline: #ead2c2;
     }
     body.bg-slate-50 {
       font-family: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #e0e7ff 0%, #eef2f9 45%, #f0fdfa 100%);
+      background: radial-gradient(circle at top right, #ffe2cc 0%, #fff8f2 48%, #fffaf6 100%);
       color: var(--pharmacy-on-surface);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -63,56 +60,73 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     .delay-1 { animation-delay: 0.06s; } .delay-2 { animation-delay: 0.12s; }
     .delay-3 { animation-delay: 0.18s; } .delay-4 { animation-delay: 0.24s; }
 
-    /* Distinct Dark Indigo-Midnight Sidebar */
+    /* Warm charcoal sidebar */
     #sidebar {
-      background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 58%, #0f172a 100%);
+      background: linear-gradient(180deg, #2c180e 0%, #4b2715 58%, #2c180e 100%);
       color: #f8fafc;
-      border-right: 1.5px solid rgba(99, 102, 241, 0.35);
-      box-shadow: 6px 0 28px rgba(15, 23, 42, 0.24);
-      transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
+      border-right: 1.5px solid rgba(223, 91, 0, 0.32);
+      box-shadow: 6px 0 28px rgba(60, 30, 12, 0.24);
+      transition: width 280ms cubic-bezier(0.2, 0, 0, 1), transform 280ms cubic-bezier(0.2, 0, 0, 1);
     }
     #workspaceContent { transition: margin-left 280ms cubic-bezier(0.2, 0, 0, 1); }
     body.sidebar-collapsed #sidebar { transform: translateX(-100%); }
     body.sidebar-open #sidebar { transform: translateX(0); }
     body.sidebar-collapsed #workspaceContent { margin-left: 0; }
     .sidebar-toggle {
-      position: fixed; top: 72px; left: 240px; z-index: 50;
+      position: fixed; top: 15px; left: 194px; z-index: 50;
       display: inline-flex; align-items: center; justify-content: center;
-      width: 38px; height: 38px; border: 1.5px solid rgba(255,255,255,0.4);
-      border-radius: 9999px; color: #fff;
-      background: linear-gradient(135deg, #06b6d4, #4f46e5);
-      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.35);
-      transition: left 280ms cubic-bezier(0.2, 0, 0, 1), transform 180ms ease-out, box-shadow 180ms ease-out;
+      width: 34px; height: 34px; border: 1px solid rgba(223, 91, 0, .35);
+      border-radius: 10px; color: #df5b00;
+      background: rgba(223, 91, 0, .1);
+      box-shadow: none;
+      transition: left 280ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease-out, box-shadow 180ms ease-out;
     }
-    .sidebar-toggle-brand { position: relative; top: auto; left: auto; width: 34px; height: 34px; flex: 0 0 auto; }
-    .sidebar-reopen { display: none; }
-    body.sidebar-collapsed .sidebar-reopen { display: inline-flex; top: 68px; left: 10px; }
-    .sidebar-toggle:hover { transform: scale(1.1); box-shadow: 0 10px 22px rgba(79, 70, 229, 0.45); }
-    .sidebar-toggle:active { transform: scale(0.94); }
-    .sidebar-toggle i { transition: transform 280ms cubic-bezier(0.2, 0, 0, 1); }
-    body.sidebar-collapsed .sidebar-toggle { left: 10px; }
-    body.sidebar-collapsed .sidebar-toggle i { transform: rotate(180deg); }
+    .sidebar-toggle:hover { background: rgba(223, 91, 0, .18); box-shadow: 0 4px 12px rgba(223, 91, 0, .18); }
+    .sidebar-toggle:active { transform: scale(.96); }
+    body.sidebar-collapsed .sidebar-toggle { left: 20px; }
+    @media (min-width: 768px) {
+      body.sidebar-collapsed #sidebar { width: 76px; transform: translateX(0); }
+      body.sidebar-collapsed #workspaceContent { margin-left: 76px; }
+      body.sidebar-collapsed #sidebar .sidebar-brand-logo,
+      body.sidebar-collapsed #sidebar .sidebar-brand-copy { display: none; }
+      body.sidebar-collapsed #sidebar .sidebar-brand-header { min-height: 75px; justify-content: center; padding: 14px 0; }
+      body.sidebar-collapsed #sidebar nav > a,
+      body.sidebar-collapsed #sidebar nav > div > a {
+        justify-content: center;
+        gap: 0;
+        margin-left: 0;
+        padding: 10px 0;
+        font-size: 0;
+      }
+      body.sidebar-collapsed #sidebar nav > a > i,
+      body.sidebar-collapsed #sidebar nav > div > a > i {
+        font-size: 16px;
+      }
+      body.sidebar-collapsed #sidebar nav > a > i + i,
+      body.sidebar-collapsed #sidebar nav > a > span,
+      body.sidebar-collapsed #sidebar nav > div > a > span { display: none; }
+    }
 
     #sidebar nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
     #sidebar .text-white { color: #f8fafc; }
     #sidebar .text-slate-300 { color: #cbd5e1; }
     #sidebar [class*="text-emerald-300"] { color: #67e8f9; }
-    #sidebar [class*="from-emerald-400"] { background-image: linear-gradient(135deg, #06b6d4, #6366f1); color: #fff; border: 1.5px solid rgba(255,255,255,0.28); }
+    #sidebar [class*="from-emerald-400"] { background-image: linear-gradient(135deg, #df5b00, #b94700); color: #fff; border: 1.5px solid rgba(255,255,255,0.28); }
     #sidebar nav a {
       border-radius: 12px;
       border: 1px solid transparent;
       transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
     }
     #sidebar nav a[class*="from-emerald-"] {
-      background: linear-gradient(90deg, #06b6d4 0%, #4f46e5 100%);
+      background: linear-gradient(90deg, #df5b00 0%, #b94700 100%);
       color: #ffffff;
       border-color: rgba(255, 255, 255, 0.35);
-      box-shadow: 0 8px 20px -4px rgba(6, 182, 212, 0.45);
+      box-shadow: 0 8px 20px -4px rgba(223, 91, 0, 0.38);
     }
     #sidebar nav a[class*="text-slate-300"]:hover,
     #sidebar nav a[class*="text-slate-500"]:hover {
       background: rgba(255, 255, 255, 0.11);
-      border-color: rgba(103, 232, 249, 0.35);
+      border-color: rgba(255, 181, 135, 0.42);
       color: #ffffff;
       transform: translateX(4px);
     }
@@ -125,10 +139,10 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.1);
       backdrop-filter: blur(10px);
     }
-    header h2 { font-family: 'Wix Madefor Display', 'Segoe UI', sans-serif; color: #1e1b4b; }
+    header h2 { font-family: 'Wix Madefor Display', 'Segoe UI', sans-serif; color: #3e2415; }
     .account-name { display: inline; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
 
-    .quick-search-wrap { position: relative; width: 100%; max-width: 340px; }
+    .quick-search-wrap { position: relative; flex: 0 1 260px; width: 100%; max-width: 260px; }
     #quickPageSearch {
       width: 100%; background: #f8fafc; border: 1.5px solid #94a3b8; border-radius: 12px;
       padding: 7px 62px 7px 34px; font-size: 12.5px; font-weight: 500; color: #0f172a;
@@ -136,8 +150,8 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
     }
     #quickPageSearch:focus {
-      outline: none; background: #ffffff; border-color: #4f46e5;
-      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16), 0 6px 16px rgba(15, 23, 42, 0.1);
+      outline: none; background: #ffffff; border-color: #df5b00;
+      box-shadow: 0 0 0 4px rgba(223, 91, 0, 0.14), 0 6px 16px rgba(90, 45, 16, 0.1);
     }
     #quickPageResults {
       position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
@@ -151,7 +165,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       border: 1px solid transparent; transition: background-color 140ms ease, transform 140ms ease;
     }
     .quick-result-item:hover, .quick-result-item.is-active {
-      background: #eef2ff; color: #4338ca; border-color: #a5b4fc; transform: translateX(3px);
+      background: #fff1e8; color: #963b00; border-color: #f0c2a3; transform: translateX(3px);
     }
 
     /* Strokes, Shadows, Multi-Color Cards & Smooth Hover Effects */
@@ -240,10 +254,10 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
 
     .mobile-navigation { display: none; }
     .mobile-navigation a { color: #334155; }
-    .mobile-navigation a.is-current { color: #4f46e5; background: #eef2ff; border: 1px solid #c7d2fe; }
-    .mobile-navigation a:active { background: #e0e7ff; }
+    .mobile-navigation a.is-current { color: #b94700; background: #fff1e8; border: 1px solid #f0c2a3; }
+    .mobile-navigation a:active { background: #ffe2cc; }
     .mobile-navigation .mobile-more-button { color: #334155; }
-    .mobile-navigation .mobile-more-button.is-current { color: #4f46e5; background: #eef2ff; }
+    .mobile-navigation .mobile-more-button.is-current { color: #b94700; background: #fff1e8; }
     .mobile-more-wrap { position: relative; }
     .mobile-more-menu {
       position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 36;
@@ -255,13 +269,13 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     }
     .mobile-more-menu.is-open { animation: moreMenuRise 180ms cubic-bezier(0.2, 0, 0, 1); }
     .mobile-more-menu a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: var(--pharmacy-on-surface); font-size: 13px; font-weight: 600; }
-    .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #eef2ff; color: #4338ca; }
+    .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #fff1e8; color: #963b00; }
     @keyframes moreMenuRise { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @media (max-width: 767px) {
       .sidebar-reopen { top: 68px; }
       main[class] { padding: 16px 16px 24px; }
       .app-footer { padding-bottom: 88px; }
-      .quick-search-wrap { max-width: 100%; }
+      .quick-search-wrap { flex: 1 1 100%; max-width: 100%; }
       .mobile-navigation {
         position: fixed; inset: auto 0 0; z-index: 35; display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr)); height: 68px;
@@ -288,89 +302,78 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
 <body class="bg-slate-50 text-slate-800 antialiased">
 
 <div class="flex min-h-screen">
-  <button type="button" id="sidebarReopen" class="sidebar-toggle sidebar-reopen no-print" aria-controls="sidebar" aria-expanded="false" aria-label="Expand sidebar" title="Expand sidebar">
-    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+  <button type="button" id="sidebarToggle" class="sidebar-toggle no-print" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+    <i class="fa-solid fa-bars" aria-hidden="true"></i>
   </button>
-  <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col">
+  <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-60 text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col">
     <div class="flex flex-col flex-1 min-h-0">
-      <div class="p-5 flex items-center gap-2 border-b border-white/10 shrink-0">
+      <div class="sidebar-brand-header p-5 flex items-center gap-2 border-b border-white/10 shrink-0">
         <?php if (!empty($pharmacy['logo_path']) && file_exists($pharmacy['logo_path'])): ?>
-          <img src="<?= e($pharmacy['logo_path']) ?>" alt="Logo" class="w-11 h-11 rounded-2xl object-cover bg-white p-0.5 shadow-lg shrink-0 border border-white/30">
+          <img src="<?= e($pharmacy['logo_path']) ?>" alt="Logo" class="sidebar-brand-logo w-11 h-11 rounded-2xl object-cover bg-white p-0.5 shadow-lg shrink-0 border border-white/30">
         <?php else: ?>
-          <div class="w-11 h-11 bg-gradient-to-tr from-emerald-400 to-teal-300 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0">
+          <div class="sidebar-brand-logo w-11 h-11 bg-gradient-to-tr from-emerald-400 to-teal-300 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0">
             <i class="fa-solid fa-kit-medical text-xl"></i>
           </div>
         <?php endif; ?>
-        <div class="overflow-hidden min-w-0 flex-1">
+        <div class="sidebar-brand-copy overflow-hidden min-w-0 flex-1">
           <h1 class="font-extrabold text-base tracking-tight truncate leading-tight"><?= e($pharmacy['pharmacy_name']) ?></h1>
           <span class="text-[10px] text-emerald-300 uppercase tracking-widest font-semibold block truncate"><?= e($_SESSION['role'] ?? '') ?></span>
         </div>
-        <button type="button" id="sidebarToggle" class="sidebar-toggle sidebar-toggle-brand no-print" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
-          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-        </button>
       </div>
 
       <nav class="p-4 space-y-1.5 flex-1">
-        <a href="index.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'index.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="index.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'index.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
         </a>
 
         <?php if (isAdmin() || isPosManager()): ?>
-        <a href="pos.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'pos.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="pos.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'pos.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-cash-register w-5 text-center"></i> POS / Billing
         </a>
         <?php endif; ?>
 
         <?php if (isAdmin() || isInventoryManager()): ?>
         <div class="space-y-1">
-          <a href="inventory.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'inventory.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <a href="inventory.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'inventory.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
             <i class="fa-solid fa-pills w-5 text-center"></i> Inventory
           </a>
-          <a href="restock.php" class="ml-7 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'restock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <a href="restock.php" class="ml-6 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'restock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
             <i class="fa-solid fa-boxes-stacked w-4 text-center"></i> Restock Inventory
           </a>
         </div>
         <?php endif; ?>
 
         <?php if (isAdmin()): ?>
-        <a href="sales.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'sales.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="sales.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'sales.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> Sales History
         </a>
 
-        <a href="orders.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'orders.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-truck-fast w-5 text-center"></i> Online Orders
-          <?php if ($pendingOrderBadge > 0): ?><span class="ml-auto text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold"><?= $pendingOrderBadge ?></span><?php endif; ?>
-        </a>
-
-        <a href="customers.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'customers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="customers.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'customers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-users w-5 text-center"></i> Customers &amp; Udhar
           <?php if ($udharCustomerBadge > 0): ?><span class="ml-auto text-[10px] bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-extrabold"><?= $udharCustomerBadge ?></span><?php endif; ?>
         </a>
 
-        <a href="purchases.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'purchases.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="purchases.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'purchases.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-truck-ramp-box w-5 text-center"></i> Suppliers &amp; PO
         </a>
-        <a href="reports.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'reports.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="reports.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'reports.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-chart-line w-5 text-center"></i> Reports &amp; Profit
         </a>
-        <a href="backup.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'backup.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="backup.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'backup.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-database w-5 text-center"></i> Backup &amp; Excel
         </a>
-        <a href="settings.php" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all <?= $currentPage === 'settings.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+        <a href="settings.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'settings.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-gear w-5 text-center"></i> Settings
-        </a>
-        <a href="store.php" target="_blank" class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-slate-300 hover:bg-white/10 hover:text-white">
-          <i class="fa-solid fa-store w-5 text-center"></i> Online Store <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-auto"></i>
         </a>
         <?php endif; ?>
       </nav>
     </div>
   </aside>
 
-  <div id="workspaceContent" class="flex-1 md:ml-64 flex flex-col min-w-0 min-h-screen">
+  <div id="workspaceContent" class="flex-1 md:ml-60 flex flex-col min-w-0 min-h-screen">
     <header class="no-print sticky top-0 z-30 flex flex-wrap justify-between items-center gap-3">
       <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
-        <h2 class="min-w-0 truncate text-lg sm:text-xl font-extrabold tracking-tight"><?= e($pageTitle ?? 'Dashboard') ?></h2>
+        <h2 class="min-w-0 truncate text-base sm:text-lg font-extrabold tracking-tight"><?= e($pageTitle ?? 'Dashboard') ?></h2>
         <div class="quick-search-wrap" role="search">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs pointer-events-none"></i>
           <input type="text" id="quickPageSearch" autocomplete="off" placeholder="Quick jump to page (POS, Udhar, Stock...)" aria-label="Search and navigate to page">

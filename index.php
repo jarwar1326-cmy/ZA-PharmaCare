@@ -11,7 +11,6 @@ $todayCogs = (float)$pdo->query("SELECT COALESCE(SUM(si.quantity * CASE WHEN si.
 $todayProfit = $todaySales - $todayCogs;
 $totalRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM sales")->fetchColumn();
 $recentSales = $pdo->query("SELECT * FROM sales ORDER BY id DESC LIMIT 5")->fetchAll();
-$pendingOrders = (int)$pdo->query("SELECT COUNT(*) FROM online_orders WHERE status IN ('Pending', 'Rx Verification', 'Approved')")->fetchColumn();
 $refillsDue = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE next_refill_date IS NOT NULL AND next_refill_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)")->fetchColumn();
 $totalUdhar = (float)$pdo->query("SELECT COALESCE(SUM(udhar_balance), 0) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $udharCustomersCount = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE udhar_balance > 0")->fetchColumn();
@@ -35,11 +34,110 @@ $medicineQuantities = array_map('intval', array_column($medicineStockData, 'qty'
 include 'includes/layout_top.php';
 ?>
 
+<style>
+  .dashboard-stat-card {
+    position: relative;
+    display: flex;
+    min-height: 154px;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px 20px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 28px;
+    color: #fff;
+    box-shadow: 0 10px 20px rgba(30, 41, 59, .18);
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  .dashboard-stat-sales { background: linear-gradient(145deg, #df5b00 0%, #a84300 100%); }
+  .dashboard-stat-udhar { background: linear-gradient(145deg, #ec7130 0%, #b94700 100%); }
+  .dashboard-stat-stock { background: linear-gradient(145deg, #e98a23 0%, #b95700 100%); }
+  .dashboard-stat-expiry { background: linear-gradient(145deg, #da633b 0%, #a63d22 100%); }
+  .dashboard-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 26px rgba(30, 41, 59, .24);
+  }
+  .dashboard-stat-card:focus-visible {
+    outline: 3px solid #ffc79f;
+    outline-offset: 3px;
+  }
+  .dashboard-stat-card::after {
+    position: absolute;
+    top: -34px;
+    right: -34px;
+    width: 126px;
+    height: 126px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+  }
+  .dashboard-stat-watermark {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    color: #fff;
+    font-size: 46px;
+    opacity: .1;
+    pointer-events: none;
+  }
+  .dashboard-stat-title {
+    position: relative;
+    z-index: 1;
+    max-width: 82%;
+    color: rgba(255, 255, 255, .96);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+  .dashboard-stat-value {
+    position: relative;
+    z-index: 1;
+    margin-top: 8px;
+    color: #fff;
+    font-size: clamp(24px, 2vw, 30px);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-stat-footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+    color: rgba(255, 255, 255, .92);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .dashboard-stat-footer > i {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+  .dashboard-stat-footer a {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, .55);
+    text-underline-offset: 2px;
+  }
+  .dashboard-stat-footer a:hover {
+    text-decoration-color: #fff;
+  }
+  @media (max-width: 640px) {
+    .dashboard-stat-card { min-height: 148px; }
+  }
+</style>
+
 <div class="animate-fade-up bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-900 rounded-3xl p-6 md:p-7 text-white mb-7 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
   <div>
     <span class="text-xs font-bold uppercase tracking-widest text-emerald-300">Welcome back, <?= e($_SESSION['user_name']) ?></span>
     <h3 class="text-2xl font-extrabold mt-1">ZA-PharmaCare Control Center</h3>
-    <p class="text-emerald-100/80 text-sm mt-1">Track live sales, gross profit, online Rx orders, chronic refills &amp; expiry warnings.</p>
+    <p class="text-emerald-100/80 text-sm mt-1">Track live sales, gross profit, customer credit, chronic refills &amp; expiry warnings.</p>
   </div>
   <div class="flex flex-wrap gap-2.5">
     <?php if (isAdmin() || isPosManager()): ?>
@@ -51,61 +149,42 @@ include 'includes/layout_top.php';
       <i class="fa-solid fa-pills mr-1.5"></i> Manage Inventory
     </a>
     <?php endif; ?>
-    <?php if (isAdmin()): ?>
-    <a href="orders.php" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition">
-      <i class="fa-solid fa-truck-fast mr-1"></i> Orders (<?= $pendingOrders ?>)
-    </a>
-    <a href="store.php" target="_blank" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition">
-      <i class="fa-solid fa-store mr-1"></i> Online Store
-    </a>
-    <?php endif; ?>
   </div>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-  <div class="animate-fade-up box-blue box-hover bg-white p-4 rounded-2xl transition-all group">
-    <div class="flex justify-between items-start gap-2">
-      <div><p class="text-[11px] font-bold uppercase text-blue-700">Today's Sales</p><h3 class="text-xl font-extrabold text-blue-700 mt-1.5">Rs. <span class="counter" data-target="<?= (int)$todaySales ?>">0</span></h3></div>
-      <div class="w-10 h-10 rounded-xl bg-blue-100 border border-blue-300 text-blue-700 flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-sack-dollar"></i></div>
-    </div>
-    <p class="text-[11px] text-slate-600 mt-2.5">Profit: <b class="text-emerald-700">Rs. <?= number_format($todayProfit, 0) ?></b> &bull; Total: Rs. <?= number_format($totalRevenue, 0) ?></p>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="animate-fade-up dashboard-stat-card dashboard-stat-sales">
+    <i class="dashboard-stat-watermark fa-solid fa-sack-dollar" aria-hidden="true"></i>
+    <p class="dashboard-stat-title">Today's Sales</p>
+    <h3 class="dashboard-stat-value">Rs. <span class="counter" data-target="<?= (int)$todaySales ?>">0</span></h3>
+    <p class="dashboard-stat-footer"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Profit: Rs. <?= number_format($todayProfit, 0) ?> &bull; Total: Rs. <?= number_format($totalRevenue, 0) ?></span></p>
   </div>
 
   <?php if (isAdmin()): ?>
-  <a href="customers.php?filter=udhar" class="animate-fade-up delay-1 box-rose box-hover bg-white p-4 rounded-2xl transition-all group block">
-    <div class="flex justify-between items-start gap-2">
-      <div><p class="text-[11px] font-bold uppercase text-rose-700">Customer Udhar</p><h3 class="text-xl font-extrabold text-rose-700 mt-1.5">Rs. <span class="counter" data-target="<?= (int)round($totalUdhar) ?>">0</span></h3></div>
-      <div class="w-10 h-10 rounded-xl bg-rose-100 border border-rose-300 text-rose-700 flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-hand-holding-dollar"></i></div>
-    </div>
-    <p class="text-[11px] text-rose-700 font-bold mt-2.5"><?= $udharCustomersCount ?> customer(s) &bull; Open Khata &rarr;</p>
+  <a href="customers.php?filter=udhar" class="animate-fade-up delay-1 dashboard-stat-card dashboard-stat-udhar">
+    <i class="dashboard-stat-watermark fa-solid fa-hand-holding-dollar" aria-hidden="true"></i>
+    <p class="dashboard-stat-title">Customer Udhar</p>
+    <h3 class="dashboard-stat-value">Rs. <span class="counter" data-target="<?= (int)round($totalUdhar) ?>">0</span></h3>
+    <p class="dashboard-stat-footer"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span><?= $udharCustomersCount ?> customer(s) &bull; Open Khata</span></p>
   </a>
 
-  <div class="animate-fade-up delay-1 box-purple box-hover bg-white p-4 rounded-2xl transition-all group">
-    <div class="flex justify-between items-start gap-2">
-      <div><p class="text-[11px] font-bold uppercase text-purple-700">Online / Rx Orders</p><h3 class="text-xl font-extrabold text-purple-700 mt-1.5 counter" data-target="<?= $pendingOrders ?>">0</h3></div>
-      <div class="w-10 h-10 rounded-xl bg-purple-100 border border-purple-300 text-purple-700 flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-file-prescription"></i></div>
-    </div>
-    <p class="text-[11px] text-purple-700 font-semibold mt-2.5"><a href="orders.php" class="hover:underline">Review &amp; dispatch &rarr;</a></p>
-  </div>
   <?php endif; ?>
 
-  <div class="animate-fade-up delay-2 box-amber box-hover bg-white p-4 rounded-2xl transition-all group">
-    <div class="flex justify-between items-start gap-2">
-      <div><p class="text-[11px] font-bold uppercase text-amber-700">Low Stock (&lt;Min)</p><h3 class="text-xl font-extrabold text-amber-700 mt-1.5 counter" data-target="<?= count($lowStockList) ?>">0</h3></div>
-      <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></div>
-    </div>
-    <p class="text-[11px] text-slate-600 mt-2.5"><?= (int)$totalMeds ?> items
-      <?php if (isAdmin()): ?>&bull; <a href="purchases.php" class="text-amber-700 font-bold hover:underline">Restock PO</a>
-      <?php elseif (isInventoryManager()): ?>&bull; <a href="inventory.php" class="text-amber-700 font-bold hover:underline">Inventory</a><?php endif; ?>
-    </p>
+  <div class="animate-fade-up delay-2 dashboard-stat-card dashboard-stat-stock">
+    <i class="dashboard-stat-watermark fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <p class="dashboard-stat-title">Low Stock (&lt;Min)</p>
+    <h3 class="dashboard-stat-value counter" data-target="<?= count($lowStockList) ?>">0</h3>
+    <p class="dashboard-stat-footer"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span><?= (int)$totalMeds ?> items
+      <?php if (isAdmin()): ?>&bull; <a href="purchases.php">Restock PO</a>
+      <?php elseif (isInventoryManager()): ?>&bull; <a href="inventory.php">Inventory</a><?php endif; ?>
+    </span></p>
   </div>
 
-  <div class="animate-fade-up delay-3 box-cyan box-hover bg-white p-4 rounded-2xl transition-all group">
-    <div class="flex justify-between items-start gap-2">
-      <div><p class="text-[11px] font-bold uppercase text-cyan-700">Expiry &amp; Refills</p><h3 class="text-xl font-extrabold text-cyan-700 mt-1.5 counter" data-target="<?= count($expList) ?>">0</h3></div>
-      <div class="w-10 h-10 rounded-xl bg-cyan-100 border border-cyan-300 text-cyan-700 flex items-center justify-center text-base shrink-0 animate-pulse"><i class="fa-solid fa-calendar-xmark"></i></div>
-    </div>
-    <p class="text-[11px] text-cyan-800 font-semibold mt-2.5"><?= $refillsDue ?> refills due (&le;7d)</p>
+  <div class="animate-fade-up delay-3 dashboard-stat-card dashboard-stat-expiry">
+    <i class="dashboard-stat-watermark fa-solid fa-calendar-xmark" aria-hidden="true"></i>
+    <p class="dashboard-stat-title">Expiry &amp; Refills</p>
+    <h3 class="dashboard-stat-value counter" data-target="<?= count($expList) ?>">0</h3>
+    <p class="dashboard-stat-footer"><i class="fa-solid fa-clock" aria-hidden="true"></i><span><?= $refillsDue ?> refills due (&le;7d)</span></p>
   </div>
 </div>
 
@@ -191,7 +270,7 @@ new Chart(ctx, {
   type: 'line',
   data: {
     labels: <?= json_encode($chartLabels) ?>,
-    datasets: [{ label: 'Sales (PKR)', data: <?= json_encode($chartValues) ?>, borderColor: '#420093', backgroundColor: grad, borderWidth: 3, pointBackgroundColor: '#fff', pointBorderColor: '#420093', pointBorderWidth: 2.5, pointRadius: 5, fill: true, tension: 0.4 }]
+    datasets: [{ label: 'Sales (PKR)', data: <?= json_encode($chartValues) ?>, borderColor: '#df5b00', backgroundColor: grad, borderWidth: 3, pointBackgroundColor: '#fff', pointBorderColor: '#df5b00', pointBorderWidth: 2.5, pointRadius: 5, fill: true, tension: 0.4 }]
   },
   options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
 });
@@ -206,7 +285,7 @@ new Chart(document.getElementById('medicineStockChart'), {
   type: 'bar',
   data: {
     labels: <?= json_encode($medicineLabels) ?>,
-    datasets: [{ label: 'Stock', data: <?= json_encode($medicineQuantities) ?>, backgroundColor: '#5b21b6', borderRadius: 6, barThickness: 16 }]
+    datasets: [{ label: 'Stock', data: <?= json_encode($medicineQuantities) ?>, backgroundColor: '#df5b00', borderRadius: 6, barThickness: 16 }]
   },
   options: {
     indexAxis: 'y',

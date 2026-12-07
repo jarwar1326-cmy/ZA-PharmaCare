@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header("Location: settings.php?tab=users"); exit;
         }
 
-        $chk = $pdo->prepare("SELECT id FROM users WHERE username = ? AND id != ?");
+        $chk = $pdo->prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE AND id != ?");
         $chk->execute([$newUsername, $userId]);
         if ($chk->fetch()) {
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Username is already taken!'];
@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header("Location: settings.php?tab=users"); exit;
     }
 
-    // TAB 2: Update Pharmacy Name, DRAP/FBR, Delivery & Logo
+    // TAB 2: Update Pharmacy Name, DRAP/FBR & Logo
     if ($action === 'update_branding') {
         $pName = trim($_POST['pharmacy_name'] ?? 'ZA-PharmaCare');
         $pTag = trim($_POST['tagline'] ?? '');
@@ -134,12 +134,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $licenseNo = trim($_POST['license_no'] ?? 'DRAP-LHR-001');
         $fbrPosId = trim($_POST['fbr_pos_id'] ?? '');
         $taxRate = max(0, (float)($_POST['tax_rate'] ?? 0));
-        $deliveryFee = max(0, (float)($_POST['delivery_fee'] ?? 150));
-        $freeMin = max(0, (float)($_POST['free_delivery_min'] ?? 2500));
-        $waPhone = trim($_POST['pharmacist_whatsapp'] ?? $pPhone);
         $footerEmail = trim($_POST['footer_email'] ?? '');
         $footerCredit = trim($_POST['footer_credit'] ?? '');
-        $storeEnabled = !empty($_POST['store_enabled']) ? 1 : 0;
         $logoPath = $pharmacy['logo_path'];
 
         if (!empty($_FILES['logo']['name']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
@@ -157,8 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $pdo->prepare("UPDATE pharmacy_settings SET pharmacy_name=?, tagline=?, phone=?, address=?, license_no=?, fbr_pos_id=?, tax_rate=?, delivery_fee=?, free_delivery_min=?, pharmacist_whatsapp=?, footer_email=?, footer_credit=?, store_enabled=?, logo_path=? WHERE id=1")
-            ->execute([$pName, $pTag, $pPhone, $pAddr, $licenseNo, $fbrPosId, $taxRate, $deliveryFee, $freeMin, $waPhone, $footerEmail, $footerCredit, $storeEnabled, $logoPath]);
+        $pdo->prepare("UPDATE pharmacy_settings SET pharmacy_name=?, tagline=?, phone=?, address=?, license_no=?, fbr_pos_id=?, tax_rate=?, footer_email=?, footer_credit=?, logo_path=? WHERE id=1")
+            ->execute([$pName, $pTag, $pPhone, $pAddr, $licenseNo, $fbrPosId, $taxRate, $footerEmail, $footerCredit, $logoPath]);
         syncSettingsExcel($pdo);
 
         $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Pharmacy branding, DRAP & delivery settings updated!'];
@@ -199,7 +195,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!in_array($role, ['Admin', 'POS Manager', 'Inventory Manager'], true)) {
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Select a valid user role.'];
         } else {
-            $chk = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+            $chk = $pdo->prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE");
             $chk->execute([$uname]);
             if ($chk->fetch()) {
                 $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Username already exists!'];
@@ -287,16 +283,9 @@ include 'includes/layout_top.php';
       <div><label class="block text-xs font-bold text-slate-500 mb-1">DRAP Pharmacy License #</label><input type="text" name="license_no" value="<?= e($pharmacy['license_no'] ?? 'DRAP-LHR-001') ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">FBR POS ID (Optional)</label><input type="text" name="fbr_pos_id" value="<?= e($pharmacy['fbr_pos_id'] ?? '') ?>" placeholder="e.g. FBR-10023" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Sales Tax / GST (%)</label><input type="number" step="0.01" min="0" name="tax_rate" value="<?= (float)($pharmacy['tax_rate'] ?? 0) ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Pharmacist WhatsApp #</label><input type="text" name="pharmacist_whatsapp" value="<?= e($pharmacy['pharmacist_whatsapp'] ?? $pharmacy['phone']) ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Online Delivery Fee (PKR)</label><input type="number" step="1" min="0" name="delivery_fee" value="<?= (float)($pharmacy['delivery_fee'] ?? 150) ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Free Delivery Threshold (PKR)</label><input type="number" step="1" min="0" name="free_delivery_min" value="<?= (float)($pharmacy['free_delivery_min'] ?? 2500) ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Footer Contact Email</label><input type="email" name="footer_email" value="<?= e($pharmacy['footer_email'] ?? '') ?>" placeholder="<?= e(DEV_EMAIL) ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Footer Developer / Owner Line</label><input type="text" name="footer_credit" value="<?= e($pharmacy['footer_credit'] ?? '') ?>" placeholder="Built by Your Name / Store" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"></div>
     </div>
-
-    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 pt-1">
-      <input type="checkbox" name="store_enabled" value="1" <?= (int)($pharmacy['store_enabled'] ?? 1) === 1 ? 'checked' : '' ?>> Enable Public Online Medicine Storefront (`store.php`)
-    </label>
 
     <div>
       <label class="block text-xs font-bold text-slate-500 mb-1">Upload Pharmacy Logo (PNG, JPG, WEBP)</label>

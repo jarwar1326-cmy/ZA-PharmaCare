@@ -6,7 +6,7 @@ $password = getenv('ZA_DB_PASSWORD') ?: '';
 $databaseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'database';
 $tables = [
     'users', 'medicines', 'customers', 'suppliers', 'purchases', 'purchase_items',
-    'sales', 'sale_items', 'sales_returns', 'online_orders', 'online_order_items',
+    'sales', 'sale_items', 'sales_returns',
     'pharmacy_settings', 'system_security', 'security_logs'
 ];
 

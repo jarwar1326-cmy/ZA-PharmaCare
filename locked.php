@@ -36,24 +36,24 @@ $waLink = "https://wa.me/" . DEV_PHONE . "?text=" . $waText;
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
   <script src="assets/js/theme.js"></script>
   <style>
-    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fef7ff; color: #1d1a23; }
+    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fff8f2; color: #2b1b12; }
     @keyframes pulseRing { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.08); opacity: 0.85; } }
     .lock-pulse { animation: pulseRing 2s ease-in-out infinite; }
-    body.bg-slate-950 { background: #fef7ff; }
-    body > .max-w-md { background: #fff; color: #1d1a23; border-color: #ccc3d6; border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 26, 35, .08); backdrop-filter: none; }
-    .max-w-md > h1 { color: #1d1a23; }
-    .max-w-md input { background: #f9f1fd; border-color: #ccc3d6; color: #1d1a23; border-radius: 12px; }
-    .max-w-md a.bg-emerald-600 { background: #420093; }
-    .max-w-md a.bg-emerald-600:hover { background: #5b21b6; }
-    .max-w-md button[type="submit"] { background: #420093; color: #fff; }
-    .max-w-md button[type="submit"]:hover { background: #5b21b6; }
+    body.bg-slate-950 { background: #fff8f2; }
+    body > .max-w-md { background: #fff; color: #2b1b12; border-color: #ead2c2; border-radius: 16px; box-shadow: 0 8px 24px rgba(90, 45, 16, .08); backdrop-filter: none; }
+    .max-w-md > h1 { color: #2b1b12; }
+    .max-w-md input { background: #fff8f2; border-color: #ead2c2; color: #2b1b12; border-radius: 12px; }
+    .max-w-md a.bg-emerald-600 { background: #b94700; }
+    .max-w-md a.bg-emerald-600:hover { background: #963b00; }
+    .max-w-md button[type="submit"] { background: #b94700; color: #fff; }
+    .max-w-md button[type="submit"]:hover { background: #963b00; }
     html.dark-theme body,
-    html.dark-theme body.bg-slate-950 { background: #15121a; color: #e7e0ec; }
-    html.dark-theme body > .max-w-md { background: #211e27; color: #e7e0ec; border-color: #4a4453; }
-    html.dark-theme .max-w-md > h1 { color: #e7e0ec; }
-    html.dark-theme .max-w-md input { background: #1d1a23; border-color: #4a4453; color: #e7e0ec; }
+    html.dark-theme body.bg-slate-950 { background: #15100d; color: #fff1e5; }
+    html.dark-theme body > .max-w-md { background: #211812; color: #fff1e5; border-color: #79563f; }
+    html.dark-theme .max-w-md > h1 { color: #fff1e5; }
+    html.dark-theme .max-w-md input { background: #18120e; border-color: #79563f; color: #fff1e5; }
   </style>
-  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/assets/css/theme.css') ?>" />
 </head>
 <body class="min-h-screen bg-slate-950 flex items-center justify-center p-4 text-white">
   <button type="button" class="theme-toggle theme-toggle-floating" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">

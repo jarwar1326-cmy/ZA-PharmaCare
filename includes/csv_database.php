@@ -4,10 +4,13 @@ class CsvBackedPDO extends PDO
 {
     private const TABLES = [
         'users', 'medicines', 'customers', 'suppliers', 'purchases', 'purchase_items',
-        'sales', 'sale_items', 'sales_returns', 'online_orders', 'online_order_items',
+        'sales', 'sale_items', 'sales_returns',
         'udhar_transactions', 'pharmacy_settings', 'system_security', 'security_logs'
     ];
     private const OPTIONAL_MIGRATION_TABLES = ['udhar_transactions'];
+    private const DROPPED_LEGACY_COLUMNS = [
+        'pharmacy_settings' => ['delivery_fee', 'free_delivery_min', 'pharmacist_whatsapp', 'store_enabled']
+    ];
 
     private $directory;
     private $lockHandle;
@@ -238,22 +241,6 @@ class CsvBackedPDO extends PDO
                 processed_by TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
             )",
-            "CREATE TABLE online_orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, order_no TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL,
-                customer_phone TEXT NOT NULL, city TEXT NOT NULL DEFAULT 'Lahore', delivery_address TEXT NOT NULL,
-                delivery_type TEXT NOT NULL DEFAULT 'Express 1-2 Hr', payment_method TEXT NOT NULL DEFAULT 'COD',
-                subtotal NUMERIC NOT NULL DEFAULT 0, delivery_fee NUMERIC NOT NULL DEFAULT 0,
-                total_amount NUMERIC NOT NULL DEFAULT 0, prescription_path TEXT DEFAULT NULL,
-                requires_rx INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending',
-                pharmacist_notes TEXT DEFAULT NULL, converted_sale_id INTEGER DEFAULT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )",
-            "CREATE TABLE online_order_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, medicine_id INTEGER NOT NULL,
-                medicine_name TEXT NOT NULL, quantity INTEGER NOT NULL, unit_price NUMERIC NOT NULL,
-                total_price NUMERIC NOT NULL,
-                FOREIGN KEY (order_id) REFERENCES online_orders(id) ON DELETE CASCADE
-            )",
             "CREATE TABLE udhar_transactions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, sale_id INTEGER DEFAULT NULL,
                 txn_type TEXT NOT NULL DEFAULT 'Udhar', amount NUMERIC NOT NULL DEFAULT 0,
@@ -265,10 +252,8 @@ class CsvBackedPDO extends PDO
                 id INTEGER PRIMARY KEY DEFAULT 1, pharmacy_name TEXT NOT NULL DEFAULT 'ZA-PharmaCare',
                 tagline TEXT DEFAULT 'Smart Pharmacy Suite', phone TEXT DEFAULT '+92 300 0000000',
                 address TEXT DEFAULT 'Main Market, Pakistan', license_no TEXT DEFAULT 'DRAP-LHR-001',
-                fbr_pos_id TEXT DEFAULT '', tax_rate NUMERIC NOT NULL DEFAULT 0, delivery_fee NUMERIC NOT NULL DEFAULT 150,
-                free_delivery_min NUMERIC NOT NULL DEFAULT 2500, pharmacist_whatsapp TEXT DEFAULT '+92 300 0000000',
-                footer_email TEXT DEFAULT '', footer_credit TEXT DEFAULT '',
-                store_enabled INTEGER NOT NULL DEFAULT 1, logo_path TEXT DEFAULT NULL
+                fbr_pos_id TEXT DEFAULT '', tax_rate NUMERIC NOT NULL DEFAULT 0,
+                footer_email TEXT DEFAULT '', footer_credit TEXT DEFAULT '', logo_path TEXT DEFAULT NULL
             )",
             "CREATE TABLE system_security (
                 id INTEGER PRIMARY KEY DEFAULT 1, is_locked INTEGER NOT NULL DEFAULT 0,
@@ -334,12 +319,19 @@ class CsvBackedPDO extends PDO
         }
         $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$headers[0]);
         $columns = $this->columns($table);
-        foreach ($headers as $header) {
-            if (!in_array($header, $columns, true)) {
+        $importIndexes = [];
+        $importHeaders = [];
+        foreach ($headers as $index => $header) {
+            if (in_array($header, $columns, true)) {
+                $importIndexes[] = $index;
+                $importHeaders[] = $header;
+            } elseif (in_array($header, self::DROPPED_LEGACY_COLUMNS[$table] ?? [], true)) {
+                $this->needsInitialExport = true;
+            } else {
                 throw new RuntimeException("The $table.csv file contains an unknown column: $header.");
             }
         }
-        if (count($headers) < count($columns)) {
+        if (count($headers) !== count($columns)) {
             $this->needsInitialExport = true;
         }
         if ($replace) {
@@ -347,8 +339,8 @@ class CsvBackedPDO extends PDO
         }
         $quotedHeaders = array_map(static function (string $header): string {
             return '`' . str_replace('`', '``', $header) . '`';
-        }, $headers);
-        $placeholders = implode(',', array_fill(0, count($headers), '?'));
+        }, $importHeaders);
+        $placeholders = implode(',', array_fill(0, count($importHeaders), '?'));
         $insert = $this->prepare("INSERT INTO `$table` (" . implode(',', $quotedHeaders) . ") VALUES ($placeholders)");
         $line = 1;
         while (($row = fgetcsv($stream)) !== false) {
@@ -356,7 +348,11 @@ class CsvBackedPDO extends PDO
             if (count($row) !== count($headers)) {
                 throw new RuntimeException("$table.csv has an invalid row at line $line.");
             }
-            $insert->execute(array_map([$this, 'decodeCsvValue'], $row));
+            $importRow = [];
+            foreach ($importIndexes as $index) {
+                $importRow[] = $row[$index];
+            }
+            $insert->execute(array_map([$this, 'decodeCsvValue'], $importRow));
         }
     }
 

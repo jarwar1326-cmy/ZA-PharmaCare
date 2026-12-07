@@ -3,7 +3,7 @@ require_once 'config.php';
 requireAdmin();
 
 if (isset($_GET['download_csv'])) {
-    $allowed = ['pos', 'sales', 'inventory', 'settings', 'customers', 'purchases', 'orders', 'udhar'];
+    $allowed = ['pos', 'sales', 'inventory', 'settings', 'customers', 'purchases', 'udhar'];
     $name = is_string($_GET['download_csv']) ? $_GET['download_csv'] : '';
     if (in_array($name, $allowed, true)) {
         syncAllExcelFiles($pdo);
@@ -106,7 +106,6 @@ $excelFiles = [
     'settings' => ['title' => 'Settings & Users', 'desc' => 'Pharmacy branding & user roles', 'icon' => 'fa-gear'],
     'customers' => ['title' => 'Customers & Refills', 'desc' => 'Patient profiles & chronic refills', 'icon' => 'fa-users'],
     'purchases' => ['title' => 'Purchases & Returns', 'desc' => 'Supplier GRN & expiry returns', 'icon' => 'fa-truck-ramp-box'],
-    'orders' => ['title' => 'Online Orders', 'desc' => 'Storefront & Rx verification orders', 'icon' => 'fa-truck-fast'],
     'udhar' => ['title' => 'Udhar Khata Ledger', 'desc' => 'Customer credit & vasooli history', 'icon' => 'fa-hand-holding-dollar']
 ];
 $databaseFiles = $pdo->getTableNames();

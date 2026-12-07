@@ -61,7 +61,7 @@
   <?php
   $mobileMorePages = isAdmin() || isInventoryManager();
   $mobileMoreActivePages = isAdmin()
-      ? ['restock.php', 'sales.php', 'orders.php', 'customers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
+      ? ['restock.php', 'sales.php', 'customers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
       : ['restock.php'];
   $mobileMoreIsActive = in_array($currentPage, $mobileMoreActivePages, true);
   $mobileNavColumns = isAdmin() ? 4 : (isInventoryManager() ? 3 : 2);
@@ -91,13 +91,11 @@
         <?php endif; ?>
         <?php if (isAdmin()): ?>
         <a href="sales.php" class="<?= $currentPage === 'sales.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i><span>Sales History</span></a>
-        <a href="orders.php" class="<?= $currentPage === 'orders.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-truck-fast w-4 text-center"></i><span>Online Orders</span></a>
         <a href="customers.php" class="<?= $currentPage === 'customers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-users w-4 text-center"></i><span>Customers &amp; Udhar</span></a>
         <a href="purchases.php" class="<?= $currentPage === 'purchases.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-truck-ramp-box w-4 text-center"></i><span>Suppliers &amp; PO</span></a>
         <a href="reports.php" class="<?= $currentPage === 'reports.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-chart-line w-4 text-center"></i><span>Reports &amp; Profit</span></a>
         <a href="backup.php" class="<?= $currentPage === 'backup.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-database w-4 text-center"></i><span>Backup &amp; Excel</span></a>
         <a href="settings.php" class="<?= $currentPage === 'settings.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-gear w-4 text-center"></i><span>Settings</span></a>
-        <a href="store.php" target="_blank" rel="noopener"><i class="fa-solid fa-store w-4 text-center"></i><span>Online Store</span></a>
         <?php endif; ?>
       </div>
     </div>
@@ -107,20 +105,18 @@
 
 <script>
 const sidebarToggle = document.getElementById('sidebarToggle');
-const sidebarReopen = document.getElementById('sidebarReopen');
 const sidebar = document.getElementById('sidebar');
 let sidebarIsDesktop = window.innerWidth >= 768;
 
 function setSidebarExpanded(expanded) {
   document.body.classList.toggle('sidebar-collapsed', !expanded);
   document.body.classList.toggle('sidebar-open', expanded);
-  [sidebarToggle, sidebarReopen].forEach(toggle => {
-    toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
-    toggle.title = expanded ? 'Collapse sidebar' : 'Expand sidebar';
-  });
-  sidebar.setAttribute('aria-hidden', String(!expanded));
-  sidebar.toggleAttribute('inert', !expanded);
+  sidebarToggle.setAttribute('aria-expanded', String(expanded));
+  sidebarToggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
+  sidebarToggle.title = expanded ? 'Collapse sidebar' : 'Expand sidebar';
+  const sidebarUnavailable = !expanded && !sidebarIsDesktop;
+  sidebar.setAttribute('aria-hidden', String(sidebarUnavailable));
+  sidebar.toggleAttribute('inert', sidebarUnavailable);
 }
 
 setSidebarExpanded(sidebarIsDesktop);
@@ -128,7 +124,6 @@ function toggleSidebar() {
   setSidebarExpanded(sidebarToggle.getAttribute('aria-expanded') !== 'true');
 }
 sidebarToggle.addEventListener('click', toggleSidebar);
-sidebarReopen.addEventListener('click', toggleSidebar);
 window.addEventListener('resize', () => {
   const isDesktop = window.innerWidth >= 768;
   if (isDesktop !== sidebarIsDesktop) {

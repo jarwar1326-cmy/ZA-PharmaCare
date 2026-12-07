@@ -20,20 +20,20 @@ if ($token !== '' && $sec && strtoupper($token) === strtoupper((string)$sec['unl
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
   <script src="assets/js/theme.js"></script>
   <style>
-    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fef7ff; color: #1d1a23; }
-    body.bg-slate-950 { background: #fef7ff; }
-    body > .max-w-sm { background: #fff; color: #1d1a23; border-color: #ccc3d6; border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 26, 35, .08); }
-    .max-w-sm h2 { color: #1d1a23; }
-    .max-w-sm p { color: #4a4453; }
-    .max-w-sm a { background: #420093; color: #fff; }
-    .max-w-sm a:hover { background: #5b21b6; }
+    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fff8f2; color: #2b1b12; }
+    body.bg-slate-950 { background: #fff8f2; }
+    body > .max-w-sm { background: #fff; color: #2b1b12; border-color: #ead2c2; border-radius: 16px; box-shadow: 0 8px 24px rgba(90, 45, 16, .08); }
+    .max-w-sm h2 { color: #2b1b12; }
+    .max-w-sm p { color: #5f4637; }
+    .max-w-sm a { background: #b94700; color: #fff; }
+    .max-w-sm a:hover { background: #963b00; }
     html.dark-theme body,
-    html.dark-theme body.bg-slate-950 { background: #15121a; color: #e7e0ec; }
-    html.dark-theme body > .max-w-sm { background: #211e27; color: #e7e0ec; border-color: #4a4453; }
-    html.dark-theme .max-w-sm h2 { color: #e7e0ec; }
-    html.dark-theme .max-w-sm p { color: #ccc3d6; }
+    html.dark-theme body.bg-slate-950 { background: #15100d; color: #fff1e5; }
+    html.dark-theme body > .max-w-sm { background: #211812; color: #fff1e5; border-color: #79563f; }
+    html.dark-theme .max-w-sm h2 { color: #fff1e5; }
+    html.dark-theme .max-w-sm p { color: #ddc1ac; }
   </style>
-  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/assets/css/theme.css') ?>" />
 </head>
 <body class="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
   <button type="button" class="theme-toggle theme-toggle-floating" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
