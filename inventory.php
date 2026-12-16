@@ -96,12 +96,12 @@ include 'includes/layout_top.php';
 
 <div class="animate-fade-up delay-1 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
   <div class="overflow-x-auto">
-    <table class="w-full text-left text-sm" id="medTable">
-      <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-100">
+    <table class="w-full text-left text-xs" id="medTable">
+      <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-100">
         <tr>
-          <th class="p-4">Medicine &amp; Manufacturer</th><th class="p-4">Category</th><th class="p-4">Batch No</th>
-          <th class="p-4">Manufactured / Expiry</th><th class="p-4">Stock</th><th class="p-4">Selling Price</th>
-          <?php if (canManageInventory()): ?><th class="p-4 text-center">Actions</th><?php endif; ?>
+          <th class="p-3">Medicine &amp; Manufacturer</th><th class="p-3">Category</th><th class="p-3">Batch No</th>
+          <th class="p-3">Manufactured / Expiry</th><th class="p-3">Stock</th><th class="p-3">Selling Price</th>
+          <?php if (canManageInventory()): ?><th class="p-3 text-center">Actions</th><?php endif; ?>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
@@ -112,10 +112,10 @@ include 'includes/layout_top.php';
           $threshold = max(1, (int)($m['min_stock'] ?? 15));
           $isLow = !$isOut && (int)$m['quantity'] < $threshold;
         ?>
-        <tr class="hover:bg-emerald-50/30 transition med-row"
+        <tr class="hover:bg-teal-700 transition med-row"
             data-cat="<?= e($m['category']) ?>" data-out="<?= $isOut ? '1' : '0' ?>"
             data-low="<?= $isLow ? '1' : '0' ?>" data-exp="<?= ($isExp || $isSoon) ? '1' : '0' ?>">
-          <td class="p-4">
+          <td class="p-3">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl <?= $isOut ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600' ?> flex items-center justify-center shrink-0"><i class="fa-solid fa-capsules"></i></div>
               <div>
@@ -124,24 +124,24 @@ include 'includes/layout_top.php';
               </div>
             </div>
           </td>
-          <td class="p-4">
+          <td class="p-3">
             <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600 font-semibold"><?= e($m['category']) ?></span>
           </td>
-          <td class="p-4 text-xs font-mono text-slate-600"><?= e($m['batch_no']) ?></td>
-          <td class="p-4 text-xs">
+          <td class="p-3 text-xs font-mono text-slate-600"><?= e($m['batch_no']) ?></td>
+          <td class="p-3 text-xs">
             <p class="text-slate-500">Mfg: <?= e($m['manufacturing_date'] ?: '-') ?></p>
             <span class="font-bold <?= $isExp ? 'text-rose-700' : ($isSoon ? 'text-orange-700' : 'text-slate-600') ?>"><?= e($m['expiry_date']) ?> <?= $isExp ? '(Expired)' : '' ?></span>
           </td>
-          <td class="p-4">
+          <td class="p-3">
             <?php if ($isOut): ?>
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 animate-pulse">Out of Stock (0)</span>
             <?php else: ?>
               <span class="px-2.5 py-1 rounded-full text-xs font-bold <?= $isLow ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700' ?>"><?= (int)$m['quantity'] ?> units</span>
             <?php endif; ?>
           </td>
-          <td class="p-4 font-extrabold text-slate-800">Rs. <?= number_format((float)$m['selling_price'], 2) ?></td>
+          <td class="p-3 font-extrabold text-slate-800">Rs. <?= number_format((float)$m['selling_price'], 2) ?></td>
           <?php if (canManageInventory()): ?>
-          <td class="p-4 text-center whitespace-nowrap space-x-1">
+          <td class="p-3 text-center whitespace-nowrap space-x-1">
             <button onclick='openModal("edit", <?= json_encode($m, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-blue-600 hover:bg-blue-50 p-2 rounded-xl transition" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
             <button onclick='confirmDelete(<?= (int)$m["id"] ?>, <?= json_encode($m["name"], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-rose-600 hover:bg-rose-50 p-2 rounded-xl transition" title="Delete"><i class="fa-solid fa-trash"></i></button>
           </td>
@@ -235,7 +235,7 @@ function closeModal() {
 }
 function confirmDelete(id, name) {
   Swal.fire({ title: 'Delete ' + name + '?', text: "This action cannot be undone!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Yes, delete it!' })
-  .then((res) => { if (res.isConfirmed) { document.getElementById('deleteId').value = id; document.getElementById('deleteForm').submit(); } });
+  .then((res) => { if (res.isConfirmed) { document.getElementById('deleteId').value = id; document.getElementById('deleteForm').requestSubmit(); } });
 }
 <?php endif; ?>
 </script>

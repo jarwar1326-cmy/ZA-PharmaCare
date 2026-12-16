@@ -9,6 +9,7 @@ An offline-ready pharmacy management and point-of-sale (POS) web application for
 - **Inventory:** Medicine catalog, batch and expiry tracking, stock levels, and restocking.
 - **Customers and suppliers:** Customer profiles, Udhar ledger, supplier balances, purchase receiving, and near-expiry returns.
 - **Reports and backups:** Sales and profit reports, CSV exports, and database backup/restore.
+- **Software updates:** Admins can check for and install published stable GitHub Releases from Settings. Application updates preserve pharmacy data, reports, and uploads.
 - **Access control:** Admin, POS Manager, and Inventory Manager roles with server-side access checks.
 - **Responsive interface:** Mobile-friendly pages and persistent light/dark themes. Frontend libraries and icons are bundled locally.
 
@@ -17,6 +18,7 @@ An offline-ready pharmacy management and point-of-sale (POS) web application for
 - PHP 8+
 - Apache (XAMPP supported)
 - PDO SQLite (`pdo_sqlite`) and PHP `zip` extensions
+- PHP `curl` extension for update checks and downloads
 - CSV files for persistent data, loaded into an in-memory SQLite/PDO database for each request
 
 MySQL is **not** required at runtime. The optional `scripts/migrate_mysql_to_csv.php` script imports data from a legacy MySQL installation.
@@ -26,12 +28,16 @@ MySQL is **not** required at runtime. The optional `scripts/migrate_mysql_to_csv
 ## Run locally with XAMPP
 
 1. Clone or copy this repository into your XAMPP `htdocs` directory.
-2. Enable `pdo_sqlite` and `zip` in the PHP configuration used by Apache, then restart Apache.
+2. Enable `pdo_sqlite`, `zip`, and `curl` in the PHP configuration used by Apache, then restart Apache.
 3. Give the web server write access to the `database/`, `data/`, and `uploads/` directories.
 4. Optionally set `ZA_ADMIN_PASSWORD` in the Apache/PHP environment **before the first request**. On a fresh database, this creates the initial `admin` account. If it is unset, no default admin password is created.
 5. Open `http://localhost/ZA-PharmaCare/login.php`.
 
 The application initializes its CSV database on the first request. Set any secrets in the server environment; never commit them to the repository.
+
+## Publishing software updates
+
+The updater checks only published stable releases in this GitHub repository. To prepare an update, increment `VERSION.txt` to a new `MAJOR.MINOR.PATCH` version, commit the change, and create/publish a matching GitHub Release tag (for example, `v1.0.1`). The release workflow attaches a ZIP containing application code and its SHA-256 checksum. Admins can then check and install it from **Settings → Updates**; each installation needs internet only while checking/downloading. The package excludes the local database, report exports, uploads, environment files, and development scripts. Do not publish a release until its code and version file have been committed.
 
 ## Environment variables
 

@@ -1,7 +1,9 @@
 <?php
 require_once 'config.php';
 requireRole(['Admin', 'POS Manager', 'Inventory Manager']);
+require_once __DIR__ . '/includes/updater.php';
 $pageTitle = 'Dashboard';
+$dashboardUpdateStatus = isAdmin() ? getLatestRelease(false) : null;
 
 $totalMeds = $pdo->query("SELECT COUNT(*) FROM medicines")->fetchColumn();
 $lowStockList = $pdo->query("SELECT * FROM medicines WHERE quantity < min_stock ORDER BY quantity ASC")->fetchAll();
@@ -48,16 +50,17 @@ include 'includes/layout_top.php';
     box-shadow: 0 10px 20px rgba(30, 41, 59, .18);
     transition: transform 160ms ease-out, box-shadow 160ms ease-out;
   }
-  .dashboard-stat-sales { background: linear-gradient(145deg, #df5b00 0%, #a84300 100%); }
-  .dashboard-stat-udhar { background: linear-gradient(145deg, #ec7130 0%, #b94700 100%); }
-  .dashboard-stat-stock { background: linear-gradient(145deg, #e98a23 0%, #b95700 100%); }
-  .dashboard-stat-expiry { background: linear-gradient(145deg, #da633b 0%, #a63d22 100%); }
+  .dashboard-stat-sales { background: linear-gradient(145deg, #4f46e5 0%, #312e81 100%); }
+  .dashboard-stat-udhar { background: linear-gradient(145deg, #e11d48 0%, #881337 100%); }
+  .dashboard-stat-stock { background: linear-gradient(145deg, #b45309 0%, #78350f 100%); }
+  .dashboard-stat-catalog { background: linear-gradient(145deg, #0369a1 0%, #075985 100%); }
+  .dashboard-stat-expiry { background: linear-gradient(145deg, #7c3aed 0%, #4c1d95 100%); }
   .dashboard-stat-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 14px 26px rgba(30, 41, 59, .24);
   }
   .dashboard-stat-card:focus-visible {
-    outline: 3px solid #ffc79f;
+    outline: 3px solid #8ce0d4;
     outline-offset: 3px;
   }
   .dashboard-stat-card::after {
@@ -128,6 +131,35 @@ include 'includes/layout_top.php';
   .dashboard-stat-footer a:hover {
     text-decoration-color: #fff;
   }
+  .dashboard-quick-action,
+  .dashboard-quick-action:hover,
+  .dashboard-quick-action:focus-visible {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border: 1px solid #b5dcd5;
+    background: #fff;
+    color: #09675f !important;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  }
+  .dashboard-quick-action:hover,
+  .dashboard-quick-action:focus-visible {
+    background: #e3f3f0 !important;
+    border-color: #80bdb2 !important;
+    color: #075e57 !important;
+  }
+  html.dark-theme .dashboard-quick-action,
+  html.dark-theme .dashboard-quick-action:focus-visible {
+    background: #09675f !important;
+    border-color: #80dfd2 !important;
+    color: #ffffff !important;
+  }
+  html.dark-theme .dashboard-quick-action:hover {
+    background: #075e57 !important;
+    border-color: #80dfd2 !important;
+    color: #ffffff !important;
+  }
+  .dashboard-quick-action:focus-visible { outline: 3px solid #8ce0d4; outline-offset: 3px; }
   @media (max-width: 640px) {
     .dashboard-stat-card { min-height: 148px; }
   }
@@ -135,24 +167,35 @@ include 'includes/layout_top.php';
 
 <div class="animate-fade-up bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-900 rounded-3xl p-6 md:p-7 text-white mb-7 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
   <div>
-    <span class="text-xs font-bold uppercase tracking-widest text-emerald-300">Welcome back, <?= e($_SESSION['user_name']) ?></span>
-    <h3 class="text-2xl font-extrabold mt-1">ZA-PharmaCare Control Center</h3>
-    <p class="text-emerald-100/80 text-sm mt-1">Track live sales, gross profit, customer credit, chronic refills &amp; expiry warnings.</p>
+    <span class="text-xs font-bold uppercase tracking-widest text-white">Welcome back, <?= e($_SESSION['user_name']) ?></span>
+    <h3 class="text-2xl font-extrabold mt-1"><?= e($pharmacy['pharmacy_name']) ?> Control Center</h3>
+    <p class="text-white text-sm mt-1">Track live sales, gross profit, customer credit, chronic refills &amp; expiry warnings.</p>
   </div>
   <div class="flex flex-wrap gap-2.5">
     <?php if (isAdmin() || isPosManager()): ?>
-    <a href="pos.php" class="bg-white text-[#420093] hover:bg-emerald-50 px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg transition transform hover:-translate-y-0.5">
+    <a href="pos.php" class="dashboard-quick-action px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg transition transform hover:-translate-y-0.5">
       <i class="fa-solid fa-cash-register mr-1.5"></i> Open POS
     </a>
-    <?php elseif (isInventoryManager()): ?>
-    <a href="inventory.php" class="bg-white text-[#420093] hover:bg-emerald-50 px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg transition transform hover:-translate-y-0.5">
+    <?php endif; ?>
+    <?php if (isAdmin() || isInventoryManager()): ?>
+    <a href="inventory.php" class="dashboard-quick-action px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg transition transform hover:-translate-y-0.5">
       <i class="fa-solid fa-pills mr-1.5"></i> Manage Inventory
     </a>
     <?php endif; ?>
   </div>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<?php if (!empty($dashboardUpdateStatus['ok']) && !empty($dashboardUpdateStatus['available'])): ?>
+<div class="mb-6 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <p class="font-extrabold"><i class="fa-solid fa-cloud-arrow-down mr-2" aria-hidden="true"></i>Software update available: version <?= e($dashboardUpdateStatus['latest_version']) ?></p>
+    <p class="mt-1 text-sm text-emerald-800"><?= e($dashboardUpdateStatus['release_name']) ?> is ready to install from System Updates.</p>
+  </div>
+  <a href="settings.php?tab=updates" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 py-2.5 font-bold text-white transition hover:bg-emerald-800">Review Update</a>
+</div>
+<?php endif; ?>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
   <div class="animate-fade-up dashboard-stat-card dashboard-stat-sales">
     <i class="dashboard-stat-watermark fa-solid fa-sack-dollar" aria-hidden="true"></i>
     <p class="dashboard-stat-title">Today's Sales</p>
@@ -178,6 +221,13 @@ include 'includes/layout_top.php';
       <?php if (isAdmin()): ?>&bull; <a href="purchases.php">Restock PO</a>
       <?php elseif (isInventoryManager()): ?>&bull; <a href="inventory.php">Inventory</a><?php endif; ?>
     </span></p>
+  </div>
+
+  <div class="animate-fade-up delay-3 dashboard-stat-card dashboard-stat-catalog">
+    <i class="dashboard-stat-watermark fa-solid fa-capsules" aria-hidden="true"></i>
+    <p class="dashboard-stat-title">Medicine Catalog</p>
+    <h3 class="dashboard-stat-value counter" data-target="<?= (int)$totalMeds ?>">0</h3>
+    <p class="dashboard-stat-footer"><i class="fa-solid fa-prescription-bottle-medical" aria-hidden="true"></i><span>Medicine records</span></p>
   </div>
 
   <div class="animate-fade-up delay-3 dashboard-stat-card dashboard-stat-expiry">
@@ -213,13 +263,13 @@ include 'includes/layout_top.php';
       <?php foreach ($expList as $m): $expired = strtotime($m['expiry_date']) < time(); ?>
         <div class="p-3 rounded-xl <?= $expired ? 'bg-rose-50 border border-rose-200' : 'bg-orange-50 border border-orange-200' ?> flex justify-between items-center">
           <div><p class="text-sm font-bold <?= $expired ? 'text-rose-800' : 'text-orange-800' ?>"><?= e($m['name']) ?></p><p class="text-xs text-slate-500">Batch: <?= e($m['batch_no']) ?> &bull; Exp: <?= e($m['expiry_date']) ?></p></div>
-          <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full <?= $expired ? 'bg-rose-600 text-white' : 'bg-orange-500 text-white' ?>"><?= $expired ? 'EXPIRED' : 'SOON' ?></span>
+          <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full <?= $expired ? 'bg-rose-700 text-white' : 'bg-orange-800 text-white' ?>"><?= $expired ? 'EXPIRED' : 'SOON' ?></span>
         </div>
       <?php endforeach; ?>
       <?php foreach ($lowStockList as $m): ?>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex justify-between items-center">
           <div><p class="text-sm font-bold text-amber-900"><?= e($m['name']) ?></p><p class="text-xs text-amber-700">Only <b><?= (int)$m['quantity'] ?></b> units left</p></div>
-          <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white">LOW</span>
+          <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-800 text-white">LOW</span>
         </div>
       <?php endforeach; ?>
       <?php if (empty($expList) && empty($lowStockList)): ?><p class="text-slate-400 text-sm text-center py-8">All stock and expiry dates look healthy!</p><?php endif; ?>
@@ -264,13 +314,13 @@ document.querySelectorAll('.counter').forEach(el => {
 
 const ctx = document.getElementById('salesChart').getContext('2d');
 const grad = ctx.createLinearGradient(0, 0, 0, 260);
-grad.addColorStop(0, 'rgba(66, 0, 147, 0.22)'); grad.addColorStop(1, 'rgba(66, 0, 147, 0.0)');
+grad.addColorStop(0, 'rgba(14, 126, 117, 0.22)'); grad.addColorStop(1, 'rgba(14, 126, 117, 0.0)');
 
 new Chart(ctx, {
   type: 'line',
   data: {
     labels: <?= json_encode($chartLabels) ?>,
-    datasets: [{ label: 'Sales (PKR)', data: <?= json_encode($chartValues) ?>, borderColor: '#df5b00', backgroundColor: grad, borderWidth: 3, pointBackgroundColor: '#fff', pointBorderColor: '#df5b00', pointBorderWidth: 2.5, pointRadius: 5, fill: true, tension: 0.4 }]
+    datasets: [{ label: 'Sales (PKR)', data: <?= json_encode($chartValues) ?>, borderColor: '#0e7e75', backgroundColor: grad, borderWidth: 3, pointBackgroundColor: '#fff', pointBorderColor: '#0e7e75', pointBorderWidth: 2.5, pointRadius: 5, fill: true, tension: 0.4 }]
   },
   options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
 });
@@ -285,7 +335,7 @@ new Chart(document.getElementById('medicineStockChart'), {
   type: 'bar',
   data: {
     labels: <?= json_encode($medicineLabels) ?>,
-    datasets: [{ label: 'Stock', data: <?= json_encode($medicineQuantities) ?>, backgroundColor: '#df5b00', borderRadius: 6, barThickness: 16 }]
+    datasets: [{ label: 'Stock', data: <?= json_encode($medicineQuantities) ?>, backgroundColor: '#0e7e75', borderRadius: 6, barThickness: 16 }]
   },
   options: {
     indexAxis: 'y',

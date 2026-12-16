@@ -1,21 +1,22 @@
 ---
 name: "ZA-PharmaCare"
-description: "Burnt-orange and warm clinical design system for Pakistani pharmacy POS, inventory, and owner analytics across mobile and desktop."
+description: "Fresh teal-green and cool clinical design system for Pakistani pharmacy POS, inventory, and owner analytics across mobile and desktop."
 ---
 
 ## Overview
 
-ZA-PharmaCare is built for busy Pakistani pharmacies where both counter staff (cashiers and pharmacists) and pharmacy owners switch between fast billing, batch/expiry checks, and daily PKR sales tracking across mobile and PC terminals. Inspired by modern Pakistani retail and pharmacy ERP software, it pairs crisp white cards over a warm cream canvas (`#FFF8F2`) with burnt-orange primary actions (`#DF5B00`), high-legibility tabular numbers for PKR pricing, and clear semantic badges for low stock and near-expiry medicines.
+ZA-PharmaCare is built for busy Pakistani pharmacies where both counter staff (cashiers and pharmacists) and pharmacy owners switch between fast billing, batch/expiry checks, and daily PKR sales tracking across mobile and PC terminals. Inspired by modern Pakistani retail and pharmacy ERP software, it pairs crisp white cards over a cool mint canvas (`#F2F9F7`) with teal-green primary actions (`#0E7E75`), high-legibility tabular numbers for PKR pricing, and clear semantic badges for low stock and near-expiry medicines.
 
-The visual style is **Corporate / Modern** with **Tonal Layers**, warm cream surfaces, restrained hairline borders, and burnt-orange accents: clean, trustworthy, high-contrast, and built for real counter workflows.
+The visual style is **Corporate / Modern** with **Tonal Layers**, cool mint surfaces, restrained hairline borders, and teal-green accents: clean, trustworthy, high-contrast, and built for real counter workflows.
 
 ## Colors
 
-The palette centers on burnt orange sampled from the requested reference image (`primary: #DF5B00`, `primary-strong: #B94700`) paired with warm cream containers (`#FFF1E8`) and crisp white cards so medicine names, generic formulas, batch numbers, and PKR totals scan effortlessly under bright pharmacy lighting.
+The palette centers on teal-green sampled from the requested reference image (`primary: #0E7E75`, `primary-strong: #09675F`) paired with cool mint containers (`#E3F3F0`) and crisp white cards so medicine names, generic formulas, batch numbers, and PKR totals scan effortlessly under bright pharmacy lighting.
 
-- **Primary:** Burnt orange for primary CTAs (`Complete Sale`, `+ Add Medicine`, active navigation items) and key workspace accents.
-- **Secondary:** Warm toasted brown/orange for filter pills, category tags (`Tablet`, `Syrup`, `Capsule`), and secondary actions.
+- **Primary:** Teal-green for primary CTAs (`Complete Sale`, `+ Add Medicine`, active navigation items) and key workspace accents.
+- **Secondary:** Deep teal for filter pills, category tags (`Tablet`, `Syrup`, `Capsule`), and secondary actions.
 - **Status roles:** Semantic `success`, `warning`, `error`, and `info` tokens strictly encode operational state (online sync, low stock `<15`, expiry within 30 days, and sales metrics). Never use status hues decoratively.
+- **Contrast:** Body text and controls must meet at least 4.5:1 contrast against their surfaces; large text and meaningful icons must meet at least 3:1. Use the muted `#526E69` on light surfaces and deep semantic colors for warning/error labels rather than pale text on white or pastel backgrounds.
 
 ```yaml
 colors:
@@ -27,80 +28,80 @@ colors:
   on-warning: "#FFFFFF"
   warning-container: "#FEF3C7"
   on-warning-container: "#78350F"
-  info: "#B94700"
+  info: "#09675F"
   on-info: "#FFFFFF"
-  info-container: "#FFE2CE"
-  on-info-container: "#4C1C00"
+  info-container: "#D3EBE6"
+  on-info-container: "#123D38"
   light:
-    primary: "#DF5B00"
+    primary: "#0E7E75"
     on-primary: "#FFFFFF"
-    primary-container: "#B94700"
+    primary-container: "#09675F"
     on-primary-container: "#FFFFFF"
-    secondary: "#8A3B00"
+    secondary: "#075E57"
     on-secondary: "#FFFFFF"
-    secondary-container: "#FFE0CC"
-    on-secondary-container: "#361600"
-    tertiary: "#552400"
+    secondary-container: "#D3EBE6"
+    on-secondary-container: "#123D38"
+    tertiary: "#064D47"
     on-tertiary: "#FFFFFF"
-    tertiary-container: "#783600"
+    tertiary-container: "#0B625A"
     on-tertiary-container: "#FFFFFF"
     error: "#BA1A1A"
     on-error: "#FFFFFF"
     error-container: "#FFDAD6"
     on-error-container: "#93000A"
-    background: "#FFF8F2"
-    on-background: "#2B1B12"
-    surface: "#FFF8F2"
-    surface-dim: "#E8D8CC"
+    background: "#F2F9F7"
+    on-background: "#173A36"
+    surface: "#F2F9F7"
+    surface-dim: "#DDEDE9"
     surface-bright: "#FFFCF8"
     surface-container-lowest: "#FFFFFF"
-    surface-container-low: "#FFFAF6"
-    surface-container: "#FFF0E5"
-    surface-container-high: "#F7E5D7"
-    surface-container-highest: "#EFD8C7"
-    on-surface: "#2B1B12"
-    surface-variant: "#F4E2D5"
-    on-surface-variant: "#5F4637"
-    outline: "#8A6A55"
-    outline-variant: "#DEC3AE"
-    inverse-surface: "#362115"
-    inverse-on-surface: "#FFF3E8"
-    inverse-primary: "#FFB587"
+    surface-container-low: "#F7FBFA"
+    surface-container: "#E9F4F1"
+    surface-container-high: "#DDEDE9"
+    surface-container-highest: "#CFE5E0"
+    on-surface: "#173A36"
+    surface-variant: "#E3F3F0"
+    on-surface-variant: "#526E69"
+    outline: "#6A8A84"
+    outline-variant: "#C9DFDA"
+    inverse-surface: "#18302C"
+    inverse-on-surface: "#E9F5F2"
+    inverse-primary: "#80DFD2"
   dark:
-    primary: "#FF9B5E"
-    on-primary: "#431900"
-    primary-container: "#B94700"
+    primary: "#55C5B7"
+    on-primary: "#003B35"
+    primary-container: "#09675F"
     on-primary-container: "#FFFFFF"
-    secondary: "#FFC09A"
-    on-secondary: "#4A2008"
-    secondary-container: "#683311"
-    on-secondary-container: "#FFE2CE"
-    tertiary: "#FFB68B"
-    on-tertiary: "#522300"
-    tertiary-container: "#783600"
-    on-tertiary-container: "#FFE7E5"
+    secondary: "#A6EADF"
+    on-secondary: "#073B35"
+    secondary-container: "#17534B"
+    on-secondary-container: "#C4F5ED"
+    tertiary: "#9DDBC9"
+    on-tertiary: "#073D34"
+    tertiary-container: "#15584D"
+    on-tertiary-container: "#C1F2E5"
     error: "#FFB4AB"
     on-error: "#690005"
     error-container: "#93000A"
     on-error-container: "#FFDAD6"
-    background: "#15100D"
-    on-background: "#FFF1E5"
-    surface: "#15100D"
-    surface-dim: "#15100D"
-    surface-bright: "#39251A"
-    surface-container-lowest: "#110C09"
-    surface-container-low: "#201710"
-    surface-container: "#291C14"
-    surface-container-high: "#332319"
-    surface-container-highest: "#3D2A1E"
-    on-surface: "#FFF1E5"
-    surface-variant: "#493224"
-    on-surface-variant: "#F1D2BE"
-    outline: "#D1A889"
-    outline-variant: "#79563F"
-    inverse-surface: "#F4DFCF"
-    inverse-on-surface: "#362115"
-    inverse-primary: "#B94700"
+    background: "#101B19"
+    on-background: "#E9F5F2"
+    surface: "#101B19"
+    surface-dim: "#101B19"
+    surface-bright: "#263B36"
+    surface-container-lowest: "#0B1513"
+    surface-container-low: "#131E1C"
+    surface-container: "#182522"
+    surface-container-high: "#20312D"
+    surface-container-highest: "#293B36"
+    on-surface: "#E9F5F2"
+    surface-variant: "#304740"
+    on-surface-variant: "#B1C9C3"
+    outline: "#8EB8AE"
+    outline-variant: "#416D65"
+    inverse-surface: "#DDEDE9"
+    inverse-on-surface: "#18302C"
+    inverse-primary: "#09675F"
 ```
 
 ## Typography
@@ -188,13 +189,13 @@ spacing:
   page-margin: 16px
 ```
 
-On desktop, keep the sidebar fixed to the viewport: its navigation list scrolls independently while the pharmacy header and signed-in user/actions remain visible. At mobile widths, hide the desktop sidebar and its toggle; use the fixed bottom navigation for page access.
+On desktop, keep the sidebar fixed to the viewport: its navigation list scrolls independently while the pharmacy header and signed-in user/actions remain visible. At mobile widths, hide the desktop sidebar and its toggle; use the fixed bottom navigation for page access. Keep the top app bar compact: show the truncated page title, a tap-to-expand quick search, theme control, and account control; hide secondary status details on narrow phones. Reserve at least `96px` plus the device safe-area inset below page content so it can scroll clear of the fixed bottom navigation.
 
 ## Color Modes
 
-Provide a light/dark mode toggle on the signed-in workspace and sign-in/security screens. Keep the selected mode in browser storage across pages; dark mode uses the documented warm charcoal surfaces, orange accents, text, and outline roles while preserving semantic status badges. Print reports on a white page regardless of the active screen mode.
+Provide a light/dark mode toggle on the signed-in workspace and sign-in/security screens. Keep the selected mode in browser storage across pages; dark mode uses the documented green-charcoal surfaces, teal accents, text, and outline roles while preserving semantic status badges. Print reports on a white page regardless of the active screen mode.
 
-In dark mode, render text warm white, use dark brown-charcoal surfaces for cards and form fields, and distinguish card edges with a subtle warm outline and shadow. Keep orange primary actions and semantic status indicators distinct.
+In dark mode, render text soft white, use deep green-charcoal surfaces for cards and form fields, and distinguish card edges with a subtle green outline and shadow. Keep teal-green primary actions and semantic status indicators distinct. Maintain the same contrast targets in both modes, including status labels, dashboard metrics, dialogs, and public security screens. The selected mobile navigation item, including the More button when viewing a page in its menu, must use a dark surface with readable teal text rather than a light-mode selected background.
 
 ## Role-Based Access
 
@@ -229,9 +230,9 @@ motion:
     delay: 0ms
     timingFunction: ease-out
   surface-enter:
-    duration: 220ms
+    duration: 280ms
     delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+    timingFunction: cubic-bezier(0.22, 1, 0.36, 1)
   surface-exit:
     duration: 150ms
     delay: 0ms
@@ -249,6 +250,16 @@ motion:
 Component implementations live as individual HTML sticker sheet files in
 `components/`. Each file contains the canonical, styled HTML components with
 `<!-- COMPONENT: name -->` comment markers. Read each file before use.
+
+The Admin Settings workspace uses four role-aware sections: Security, Users,
+Updates, and General. Security remains available to signed-in roles; user and
+business administration remain Admin-only. Updates checks for published stable
+GitHub Releases and allows Admins to install a checksum-verified application
+package while preserving local pharmacy data and uploads. Checking and
+installing require internet; normal pharmacy use remains offline-ready.
+The Security and Users sections use accessible, smoothly animated dialogs for
+password changes and account creation; keep these forms compact, keyboard
+accessible, and usable on narrow screens.
 
 - **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
 - **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`

@@ -1,6 +1,13 @@
 <?php
 $currentPage = basename($_SERVER['PHP_SELF']);
 $pharmacy = getPharmacySettings($pdo);
+$isAjaxRequest = isset($_SERVER['HTTP_X_REQUESTED_WITH'])
+    && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+$ajaxLayoutBufferLevel = null;
+if ($isAjaxRequest) {
+    ob_start();
+    $ajaxLayoutBufferLevel = ob_get_level();
+}
 $udharCustomerBadge = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $userProfileImage = $_SESSION['profile_image'] ?? '';
 $userProfileImageExists = $userProfileImage !== '' && is_file(dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $userProfileImage));
@@ -11,12 +18,15 @@ $quickNavPages = [
     ['title' => 'POS / Billing Terminal', 'url' => 'pos.php', 'icon' => 'fa-cash-register', 'keywords' => 'pos billing checkout cash udhar bill invoice sale', 'allow' => (isAdmin() || isPosManager())],
     ['title' => 'Medicine Inventory', 'url' => 'inventory.php', 'icon' => 'fa-pills', 'keywords' => 'inventory stock medicine batch expiry rx cold chain', 'allow' => (isAdmin() || isInventoryManager())],
     ['title' => 'Restock Inventory', 'url' => 'restock.php', 'icon' => 'fa-boxes-stacked', 'keywords' => 'restock add stock batch expiry', 'allow' => canManageInventory()],
+    ['title' => 'Low / New Stock Alerts', 'url' => 'low_stock.php', 'icon' => 'fa-bell', 'keywords' => 'low stock expiry near expiry new medicine order discard supplier', 'allow' => (isAdmin() || isInventoryManager())],
     ['title' => 'Sales History & Returns', 'url' => 'sales.php', 'icon' => 'fa-file-invoice-dollar', 'keywords' => 'sales invoices history return refund print', 'allow' => isAdmin()],
     ['title' => 'Customers & Udhar Khata', 'url' => 'customers.php', 'icon' => 'fa-users', 'keywords' => 'customers patients udhar khata credit vasooli payment refill', 'allow' => isAdmin()],
     ['title' => 'Suppliers & Purchase PO', 'url' => 'purchases.php', 'icon' => 'fa-truck-ramp-box', 'keywords' => 'suppliers distributors purchase grn return expiry', 'allow' => isAdmin()],
     ['title' => 'Reports, Profit & Closing', 'url' => 'reports.php', 'icon' => 'fa-chart-line', 'keywords' => 'reports profit cogs closing register export', 'allow' => isAdmin()],
     ['title' => 'Backup & Excel Data', 'url' => 'backup.php', 'icon' => 'fa-database', 'keywords' => 'backup restore zip csv excel logs', 'allow' => isAdmin()],
     ['title' => 'User & Access Settings', 'url' => 'settings.php?tab=users', 'icon' => 'fa-gear', 'keywords' => 'settings profile password users roles', 'allow' => true],
+    ['title' => 'Terms & Privacy', 'url' => 'legal.php', 'icon' => 'fa-file-contract', 'keywords' => 'terms conditions privacy policy legal', 'allow' => true],
+    ['title' => 'Developer Profile', 'url' => 'developer.php', 'icon' => 'fa-code', 'keywords' => 'developer profile about ZA Software Solutions Zohaib Aslam', 'allow' => true],
     ['title' => 'Pharmacy Branding & Footer', 'url' => 'settings.php?tab=branding', 'icon' => 'fa-store', 'keywords' => 'branding logo pharmacy license tax footer', 'allow' => isAdmin()],
 ];
 $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !empty($p['allow'])));
@@ -30,22 +40,23 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
   <script src="assets/js/tailwind.min.js"></script>
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
   <script src="assets/js/sweetalert2.all.min.js"></script>
+  <script>window.Swal = window.Swal.mixin({ showCloseButton: true, allowEscapeKey: true });</script>
   <script src="assets/js/chart.umd.min.js"></script>
   <script src="assets/js/theme.js"></script>
   <style>
     :root {
       color-scheme: light;
-      --pharmacy-primary: #df5b00;
-      --pharmacy-primary-container: #b94700;
-      --pharmacy-accent: #f29a64;
-      --pharmacy-background: #fff8f2;
+      --pharmacy-primary: #0e7e75;
+      --pharmacy-primary-container: #09675f;
+      --pharmacy-accent: #55c5b7;
+      --pharmacy-background: #f2f9f7;
       --pharmacy-surface: #ffffff;
-      --pharmacy-on-surface: #2b1b12;
-      --pharmacy-outline: #ead2c2;
+      --pharmacy-on-surface: #173a36;
+      --pharmacy-outline: #c9dfda;
     }
     body.bg-slate-50 {
       font-family: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #ffe2cc 0%, #fff8f2 48%, #fffaf6 100%);
+      background: radial-gradient(circle at top right, #d9efea 0%, #f2f9f7 48%, #f7fbfa 100%);
       color: var(--pharmacy-on-surface);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -62,10 +73,10 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
 
     /* Warm charcoal sidebar */
     #sidebar {
-      background: linear-gradient(180deg, #2c180e 0%, #4b2715 58%, #2c180e 100%);
+      background: linear-gradient(180deg, #102522 0%, #15564f 58%, #102522 100%);
       color: #f8fafc;
-      border-right: 1.5px solid rgba(223, 91, 0, 0.32);
-      box-shadow: 6px 0 28px rgba(60, 30, 12, 0.24);
+      border-right: 1.5px solid rgba(85, 197, 183, 0.32);
+      box-shadow: 6px 0 28px rgba(14, 80, 72, 0.24);
       transition: width 280ms cubic-bezier(0.2, 0, 0, 1), transform 280ms cubic-bezier(0.2, 0, 0, 1);
     }
     #workspaceContent { transition: margin-left 280ms cubic-bezier(0.2, 0, 0, 1); }
@@ -75,13 +86,13 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     .sidebar-toggle {
       position: fixed; top: 15px; left: 194px; z-index: 50;
       display: inline-flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border: 1px solid rgba(223, 91, 0, .35);
-      border-radius: 10px; color: #df5b00;
-      background: rgba(223, 91, 0, .1);
+      width: 34px; height: 34px; border: 1px solid rgba(14, 126, 117, .35);
+      border-radius: 10px; color: #0e7e75;
+      background: rgba(14, 126, 117, .1);
       box-shadow: none;
       transition: left 280ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease-out, box-shadow 180ms ease-out;
     }
-    .sidebar-toggle:hover { background: rgba(223, 91, 0, .18); box-shadow: 0 4px 12px rgba(223, 91, 0, .18); }
+    .sidebar-toggle:hover { background: rgba(14, 126, 117, .18); box-shadow: 0 4px 12px rgba(14, 126, 117, .18); }
     .sidebar-toggle:active { transform: scale(.96); }
     body.sidebar-collapsed .sidebar-toggle { left: 20px; }
     @media (min-width: 768px) {
@@ -111,7 +122,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     #sidebar .text-white { color: #f8fafc; }
     #sidebar .text-slate-300 { color: #cbd5e1; }
     #sidebar [class*="text-emerald-300"] { color: #67e8f9; }
-    #sidebar [class*="from-emerald-400"] { background-image: linear-gradient(135deg, #df5b00, #b94700); color: #fff; border: 1.5px solid rgba(255,255,255,0.28); }
+    #sidebar [class*="from-emerald-400"] { background-image: linear-gradient(135deg, #0e7e75, #09675f); color: #fff; border: 1.5px solid rgba(255,255,255,0.28); }
     #sidebar nav a {
       border-radius: 12px;
       border: 1px solid transparent;
@@ -134,15 +145,15 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       font-size: 13px;
     }
     #sidebar nav a[class*="from-emerald-"] {
-      background: linear-gradient(90deg, #df5b00 0%, #b94700 100%);
+      background: linear-gradient(90deg, #0e7e75 0%, #09675f 100%);
       color: #ffffff;
       border-color: rgba(255, 255, 255, 0.35);
-      box-shadow: 0 8px 20px -4px rgba(223, 91, 0, 0.38);
+      box-shadow: 0 8px 20px -4px rgba(14, 126, 117, 0.38);
     }
     #sidebar nav a[class*="text-slate-300"]:hover,
     #sidebar nav a[class*="text-slate-500"]:hover {
       background: rgba(255, 255, 255, 0.11);
-      border-color: rgba(255, 181, 135, 0.42);
+      border-color: rgba(85, 197, 183, 0.42);
       color: #ffffff;
       transform: translateX(4px);
     }
@@ -166,8 +177,8 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
     }
     #quickPageSearch:focus {
-      outline: none; background: #ffffff; border-color: #df5b00;
-      box-shadow: 0 0 0 4px rgba(223, 91, 0, 0.14), 0 6px 16px rgba(90, 45, 16, 0.1);
+      outline: none; background: #ffffff; border-color: #0e7e75;
+      box-shadow: 0 0 0 4px rgba(14, 126, 117, 0.14), 0 6px 16px rgba(14, 80, 72, 0.1);
     }
     #quickPageResults {
       position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
@@ -181,7 +192,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       border: 1px solid transparent; transition: background-color 140ms ease, transform 140ms ease;
     }
     .quick-result-item:hover, .quick-result-item.is-active {
-      background: #fff1e8; color: #963b00; border-color: #f0c2a3; transform: translateX(3px);
+      background: #e3f3f0; color: #09675f; border-color: #b5dcd5; transform: translateX(3px);
     }
 
     /* Strokes, Shadows, Multi-Color Cards & Smooth Hover Effects */
@@ -189,75 +200,84 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     main .counter, main td:last-child { font-variant-numeric: tabular-nums; }
     main[class] { padding-bottom: 28px; }
 
+    * { scroll-behavior: smooth; }
     main [class*="rounded-2xl"][class*="bg-white"],
     main [class*="rounded-3xl"][class*="bg-white"] {
       border-radius: 16px;
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
-      transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 230ms ease, border-color 230ms ease;
+      border: 1.5px solid #c9dfda;
+      box-shadow: 0 10px 26px -8px rgba(14, 80, 72, 0.11), 0 2px 6px rgba(14, 80, 72, 0.05);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease, background-color 260ms ease;
     }
     main [class*="rounded-2xl"][class*="bg-white"]:hover,
     main [class*="rounded-3xl"][class*="bg-white"]:hover {
-      box-shadow: 0 18px 36px -10px rgba(30, 27, 75, 0.16), 0 4px 10px rgba(15, 23, 42, 0.06);
-      border-color: #94a3b8;
+      transform: translateY(-3px);
+      box-shadow: 0 20px 40px -12px rgba(14, 80, 72, 0.18), 0 6px 14px rgba(14, 80, 72, 0.08);
+      border-color: #80bdb2;
     }
     main [class*="from-emerald-900"] {
-      background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 52%, #0891b2 100%);
-      border: 1.5px solid rgba(165, 180, 252, 0.45);
-      box-shadow: 0 16px 34px -10px rgba(67, 56, 202, 0.4);
+      background: linear-gradient(135deg, #0e7e75 0%, #09675f 52%, #084f49 100%);
+      border: 1.5px solid rgba(128, 223, 210, 0.45);
+      box-shadow: 0 16px 34px -10px rgba(14, 126, 117, 0.3);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+    }
+    main [class*="from-emerald-900"]:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 42px -12px rgba(14, 126, 117, 0.38);
     }
 
     /* Multi-color tinted boxes with crisp strokes & hover lift */
-    .box-blue   { background: linear-gradient(145deg, #ffffff 0%, #eff6ff 100%) !important; border: 1.5px solid #60a5fa !important; box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.22) !important; }
-    .box-rose   { background: linear-gradient(145deg, #ffffff 0%, #fff1f2 100%) !important; border: 1.5px solid #fb7185 !important; box-shadow: 0 10px 24px -8px rgba(225, 29, 72, 0.22) !important; }
-    .box-purple { background: linear-gradient(145deg, #ffffff 0%, #f5f3ff 100%) !important; border: 1.5px solid #a78bfa !important; box-shadow: 0 10px 24px -8px rgba(124, 58, 237, 0.22) !important; }
-    .box-amber  { background: linear-gradient(145deg, #ffffff 0%, #fffbeb 100%) !important; border: 1.5px solid #fbbf24 !important; box-shadow: 0 10px 24px -8px rgba(217, 119, 6, 0.22) !important; }
-    .box-cyan   { background: linear-gradient(145deg, #ffffff 0%, #ecfeff 100%) !important; border: 1.5px solid #22d3ee !important; box-shadow: 0 10px 24px -8px rgba(8, 145, 178, 0.22) !important; }
-    .box-emerald{ background: linear-gradient(145deg, #ffffff 0%, #ecfdf5 100%) !important; border: 1.5px solid #34d399 !important; box-shadow: 0 10px 24px -8px rgba(5, 150, 105, 0.22) !important; }
-    .box-indigo { background: linear-gradient(145deg, #ffffff 0%, #eef2ff 100%) !important; border: 1.5px solid #818cf8 !important; box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.22) !important; }
-    .box-hover:hover { transform: translateY(-4px) !important; box-shadow: 0 18px 34px -8px rgba(15, 23, 42, 0.22) !important; }
+    .box-blue, .box-rose, .box-purple, .box-amber, .box-cyan, .box-emerald, .box-indigo {
+      background: linear-gradient(145deg, #ffffff 0%, #e8f5f2 100%) !important;
+      border: 1.5px solid #8cc9be !important;
+      box-shadow: 0 10px 24px -8px rgba(14, 126, 117, 0.18) !important;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 260ms ease !important;
+    }
+    .box-hover:hover { transform: translateY(-3px) !important; box-shadow: 0 20px 38px -10px rgba(14, 80, 72, 0.24) !important; }
 
-    /* Buttons & Inputs with stroke + shadow + hover animation */
+    /* Buttons & Inputs with stroke + shadow + smooth hover animation */
     button, input, select, textarea { font: inherit; }
     input, select, textarea {
       border-radius: 12px;
       border-width: 1.5px;
-      transition: border-color 160ms ease, box-shadow 160ms ease;
+      transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease, background-color 200ms ease;
     }
-    main button, main a[class*="rounded-xl"], main a[class*="rounded-2xl"], header button {
+    input:focus, select:focus, textarea:focus { transform: translateY(-1px); }
+    main button, main a[class*="rounded-xl"], main a[class*="rounded-2xl"], header button, .app-footer a, .app-footer button {
       border-width: 1.5px;
-      box-shadow: 0 4px 12px -3px rgba(15, 23, 42, 0.14);
-      transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 170ms ease, background-color 170ms ease, border-color 170ms ease;
+      box-shadow: 0 4px 12px -3px rgba(14, 80, 72, 0.14);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background-color 200ms ease, border-color 200ms ease, color 180ms ease;
     }
     main button:hover, main a[class*="rounded-xl"]:hover, main a[class*="rounded-2xl"]:hover, header button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.22);
+      transform: translateY(-2.5px);
+      box-shadow: 0 12px 24px -6px rgba(14, 80, 72, 0.24);
     }
-    main button:active, main a[class*="rounded-xl"]:active { transform: scale(0.97); }
+    main button:active, main a[class*="rounded-xl"]:active { transform: scale(0.96); }
+    [class*="hover:text-white"]:hover, [class*="hover:text-white"]:hover * { color: #ffffff !important; }
+    tbody tr { transition: background-color 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease; }
+    tbody tr:hover { background-color: #f0faf8; transform: translateX(2px); }
 
     button[class~="bg-emerald-500"], a[class~="bg-emerald-500"],
     button[class~="bg-emerald-600"], a[class~="bg-emerald-600"],
     button[class~="bg-emerald-700"], a[class~="bg-emerald-700"] {
-      background: linear-gradient(135deg, #4f46e5, #0891b2);
-      border-color: #3730a3;
+      background: linear-gradient(135deg, #0e7e75, #09675f);
+      border-color: #075e57;
       color: #fff;
     }
     button[class~="hover:bg-emerald-500"]:hover, a[class~="hover:bg-emerald-500"]:hover,
     button[class~="hover:bg-emerald-600"]:hover, a[class~="hover:bg-emerald-600"]:hover,
     button[class~="hover:bg-emerald-700"]:hover, a[class~="hover:bg-emerald-700"]:hover {
-      background: linear-gradient(135deg, #4338ca, #0e7490);
+      background: linear-gradient(135deg, #09675f, #075e57);
       color: #fff;
     }
     button[class~="from-emerald-600"], a[class~="from-emerald-600"] {
-      background-image: linear-gradient(135deg, #4f46e5, #06b6d4);
-      border-color: #3730a3;
+      background-image: linear-gradient(135deg, #0e7e75, #55c5b7);
+      border-color: #075e57;
       color: #fff;
     }
     button[class~="from-emerald-600"]:hover, a[class~="from-emerald-600"]:hover {
-      background-image: linear-gradient(135deg, #4338ca, #0891b2);
+      background-image: linear-gradient(135deg, #09675f, #0e7e75);
     }
-    tbody tr { transition: background-color 150ms ease, transform 150ms ease; }
-    tbody tr:hover { background-color: #f8fafc; }
+    tbody tr { transition: background-color 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 
     /* Clean Minimal Centered Footer (Image 2 style) */
     .app-footer {
@@ -270,10 +290,10 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
 
     .mobile-navigation { display: none; }
     .mobile-navigation a { color: #334155; }
-    .mobile-navigation a.is-current { color: #b94700; background: #fff1e8; border: 1px solid #f0c2a3; }
-    .mobile-navigation a:active { background: #ffe2cc; }
+    .mobile-navigation a.is-current { color: #09675f; background: #e3f3f0; border: 1px solid #b5dcd5; }
+    .mobile-navigation a:active { background: #d3ebe6; }
     .mobile-navigation .mobile-more-button { color: #334155; }
-    .mobile-navigation .mobile-more-button.is-current { color: #b94700; background: #fff1e8; }
+    .mobile-navigation .mobile-more-button.is-current { color: #09675f; background: #e3f3f0; }
     .mobile-more-wrap { position: relative; }
     .mobile-more-menu {
       position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 36;
@@ -285,15 +305,39 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     }
     .mobile-more-menu.is-open { animation: moreMenuRise 180ms cubic-bezier(0.2, 0, 0, 1); }
     .mobile-more-menu a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: var(--pharmacy-on-surface); font-size: 13px; font-weight: 600; }
-    .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #fff1e8; color: #963b00; }
+    .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #e3f3f0; color: #09675f; }
     @keyframes moreMenuRise { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @media (max-width: 767px) {
       #sidebar,
       .sidebar-toggle { display: none; }
       .sidebar-reopen { top: 68px; }
-      main[class] { padding: 16px 16px 24px; }
+      header.no-print {
+        display: grid; grid-template-columns: minmax(0, 1fr) 36px auto;
+        align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px;
+      }
+      header.no-print > div:first-child { display: contents; }
+      header.no-print #pageTitleLabel { grid-column: 1; grid-row: 1; }
+      header.no-print .quick-search-wrap {
+        grid-column: 2; grid-row: 1; flex: none; width: 36px; max-width: none; height: 36px;
+      }
+      header.no-print .quick-search-wrap:focus-within {
+        position: absolute; grid-column: 1 / -1; grid-row: 1;
+        top: 6px; right: 0; left: 0; z-index: 50; width: auto;
+      }
+      header.no-print #quickPageSearch {
+        height: 36px; padding: 7px 4px 7px 32px; color: transparent; caret-color: transparent;
+      }
+      header.no-print #quickPageSearch::placeholder { color: transparent; }
+      header.no-print .quick-search-wrap:focus-within #quickPageSearch {
+        padding: 7px 62px 7px 34px; color: #0f172a; caret-color: auto;
+      }
+      header.no-print > div:last-of-type {
+        grid-column: 3; grid-row: 1; min-width: 0; gap: 6px;
+      }
+      header.no-print > div:last-of-type > span:not(#liveClock) { display: none; }
+      header.no-print #userMenuButton { gap: 4px; padding: 4px; }
+      main[class] { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
       .app-footer { padding-bottom: 88px; }
-      .quick-search-wrap { flex: 1 1 100%; max-width: 100%; }
       .mobile-navigation {
         position: fixed; inset: auto 0 0; z-index: 35; display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr)); height: 68px;
@@ -310,7 +354,11 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       main [class~="gap-6"] { gap: 12px; }
       main [class~="gap-5"] { gap: 12px; }
       main [class*="rounded-3xl"] { border-radius: 16px; }
-      header #liveClock { padding: 6px 9px; font-size: 10px; }
+      header.no-print .quick-search-wrap:focus-within #quickPageResults { max-height: 50vh; }
+    }
+    @media (max-width: 479px) {
+      header #liveClock,
+      header .account-name { display: none; }
     }
     @media (min-width: 640px) { .account-name { max-width: 96px; font-size: 12px; } }
     @media print { .no-print { display: none !important; } body { background: white !important; } }
@@ -343,7 +391,6 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
         <a href="index.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'index.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
         </a>
-
         <?php if (isAdmin() || isPosManager()): ?>
         <a href="pos.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'pos.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-cash-register w-5 text-center"></i> POS / Billing
@@ -358,6 +405,9 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
           <a href="restock.php" class="ml-6 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'restock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
             <i class="fa-solid fa-boxes-stacked w-4 text-center"></i> Restock Inventory
           </a>
+          <a href="low_stock.php" class="ml-6 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'low_stock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+            <i class="fa-solid fa-bell w-4 text-center"></i> Low / New Stock
+          </a>
         </div>
         <?php endif; ?>
 
@@ -368,7 +418,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
 
         <a href="customers.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'customers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-users w-5 text-center"></i> Customers &amp; Udhar
-          <?php if ($udharCustomerBadge > 0): ?><span class="ml-auto text-[10px] bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-extrabold"><?= $udharCustomerBadge ?></span><?php endif; ?>
+          <span id="udharCustomerBadge" class="ml-auto text-[10px] bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-extrabold <?= $udharCustomerBadge > 0 ? '' : 'hidden' ?>"><?= $udharCustomerBadge ?></span>
         </a>
 
         <a href="purchases.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'purchases.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
@@ -380,6 +430,16 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
         <a href="backup.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'backup.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-database w-5 text-center"></i> Backup &amp; Excel
         </a>
+        <?php endif; ?>
+
+        <a href="legal.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'legal.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <i class="fa-solid fa-file-contract w-5 text-center"></i> Terms &amp; Privacy
+        </a>
+        <a href="developer.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'developer.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <i class="fa-solid fa-code w-5 text-center"></i> Developer Profile
+        </a>
+
+        <?php if (isAdmin()): ?>
         <a href="settings.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'settings.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-gear w-5 text-center"></i> Settings
         </a>
@@ -391,7 +451,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
   <div id="workspaceContent" class="flex-1 md:ml-60 flex flex-col min-w-0 min-h-screen">
     <header class="no-print sticky top-0 z-30 flex flex-wrap justify-between items-center gap-3">
       <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
-        <h2 class="min-w-0 truncate text-base sm:text-lg font-extrabold tracking-tight"><?= e($pageTitle ?? 'Dashboard') ?></h2>
+        <h2 id="pageTitleLabel" class="min-w-0 truncate text-base sm:text-lg font-extrabold tracking-tight"><?= e($pageTitle ?? 'Dashboard') ?></h2>
         <div class="quick-search-wrap" role="search">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs pointer-events-none"></i>
           <input type="text" id="quickPageSearch" autocomplete="off" placeholder="Quick jump to page (POS, Udhar, Stock...)" aria-label="Search and navigate to page">
@@ -430,4 +490,9 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       </div>
     </header>
     <script>window.ZA_QUICK_PAGES = <?= json_encode($quickNavPages, JSON_UNESCAPED_SLASHES) ?>;</script>
-    <main class="p-4 md:p-6 lg:p-8 flex-1">
+    <?php if ($isAjaxRequest && ob_get_level() === $ajaxLayoutBufferLevel) ob_end_clean(); ?>
+    <main id="pageContent" class="p-4 md:p-6 lg:p-8 flex-1"
+      data-page-title="<?= e($pageTitle ?? 'Dashboard') ?>"
+      data-current-page="<?= e($currentPage) ?>"
+      data-pharmacy-name="<?= e($pharmacy['pharmacy_name']) ?>"
+      data-udhar-customer-badge="<?= (int)$udharCustomerBadge ?>">

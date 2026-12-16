@@ -290,7 +290,7 @@ include 'includes/layout_top.php';
 <!-- 3-Column Hero Section: Net Profit Card + Period Performance + Receivables/Payables (Matching Image 1) -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
   <!-- Solid Emerald-Teal Net Profit Hero Card -->
-  <div class="animate-fade-up profit-hero-card rounded-2xl p-6 text-white flex flex-col justify-between shadow-xl border border-emerald-500/40" style="background: linear-gradient(145deg, #047857 0%, #0d9488 100%);">
+  <div class="animate-fade-up profit-hero-card rounded-2xl p-6 text-white flex flex-col justify-between shadow-xl border border-emerald-500/40" style="background: linear-gradient(145deg, #047857 0%, #09675f 100%);">
     <div>
       <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-100">NET PROFIT (<?= e($periodShort) ?>)</p>
       <h2 class="text-4xl font-extrabold mt-2 counter">Rs. <?= number_format($netProfit, 0) ?></h2>
@@ -298,8 +298,8 @@ include 'includes/layout_top.php';
     </div>
     <div class="mt-6 pt-4 border-t border-white/20 space-y-2 text-xs">
       <div class="flex justify-between"><span>Gross Profit (Before Returns)</span><b class="tabular-nums">Rs. <?= number_format($grossProfitBeforeRet, 0) ?></b></div>
-      <div class="flex justify-between"><span>Sales Returns</span><b class="text-rose-200 tabular-nums">- Rs. <?= number_format($periodReturns, 0) ?></b></div>
-      <div class="flex justify-between"><span>Discounts Given</span><b class="text-rose-200 tabular-nums">- Rs. <?= number_format($periodDiscounts, 0) ?></b></div>
+      <div class="flex justify-between"><span>Sales Returns</span>      <b class="text-rose-100 tabular-nums">- Rs. <?= number_format($periodReturns, 0) ?></b></div>
+      <div class="flex justify-between"><span>Discounts Given</span>      <b class="text-rose-100 tabular-nums">- Rs. <?= number_format($periodDiscounts, 0) ?></b></div>
     </div>
   </div>
 

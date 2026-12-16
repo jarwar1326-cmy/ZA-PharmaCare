@@ -5,9 +5,10 @@ class CsvBackedPDO extends PDO
     private const TABLES = [
         'users', 'medicines', 'customers', 'suppliers', 'purchases', 'purchase_items',
         'sales', 'sale_items', 'sales_returns',
-        'udhar_transactions', 'pharmacy_settings', 'system_security', 'security_logs'
+        'udhar_transactions', 'pharmacy_settings', 'system_security', 'security_logs',
+        'stock_alert_dismissals', 'medicine_order_requests'
     ];
-    private const OPTIONAL_MIGRATION_TABLES = ['udhar_transactions'];
+    private const OPTIONAL_MIGRATION_TABLES = ['udhar_transactions', 'stock_alert_dismissals', 'medicine_order_requests'];
     private const DROPPED_LEGACY_COLUMNS = [
         'pharmacy_settings' => ['delivery_fee', 'free_delivery_min', 'pharmacist_whatsapp', 'store_enabled']
     ];
@@ -148,6 +149,9 @@ class CsvBackedPDO extends PDO
     {
         foreach (self::TABLES as $table) {
             if (!isset($contents[$table . '.csv']) || !is_string($contents[$table . '.csv'])) {
+                if (in_array($table, self::OPTIONAL_MIGRATION_TABLES, true)) {
+                    continue;
+                }
                 throw new RuntimeException('The backup is missing ' . $table . '.csv.');
             }
         }
@@ -158,6 +162,9 @@ class CsvBackedPDO extends PDO
                 $this->exec("DELETE FROM `$table`");
             }
             foreach (self::TABLES as $table) {
+                if (!isset($contents[$table . '.csv']) || !is_string($contents[$table . '.csv'])) {
+                    continue;
+                }
                 $stream = fopen('php://temp', 'w+b');
                 if ($stream === false) {
                     throw new RuntimeException('Could not open a temporary stream for database restore.');
@@ -262,6 +269,20 @@ class CsvBackedPDO extends PDO
             "CREATE TABLE security_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, event_type TEXT NOT NULL, details TEXT NOT NULL,
                 ip_address TEXT DEFAULT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE stock_alert_dismissals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, medicine_id INTEGER NOT NULL,
+                expiry_date TEXT NOT NULL, dismissed_by TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(medicine_id, expiry_date)
+            )",
+            "CREATE TABLE medicine_order_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, medicine_name TEXT NOT NULL,
+                generic_name TEXT DEFAULT NULL, manufacturer TEXT DEFAULT NULL,
+                category TEXT NOT NULL DEFAULT 'Tablet', quantity INTEGER NOT NULL DEFAULT 0,
+                supplier_name TEXT DEFAULT NULL, notes TEXT DEFAULT NULL,
+                status TEXT NOT NULL DEFAULT 'Pending', added_by TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )"
         ];
         $this->exec('PRAGMA foreign_keys = OFF');

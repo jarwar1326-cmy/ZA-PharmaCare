@@ -1,45 +1,35 @@
+<?php if ($isAjaxRequest && !empty($_SESSION['flash'])): ?>
+  <div data-ajax-flash class="hidden"
+    data-icon="<?= e($_SESSION['flash']['type'] ?? 'info') ?>"
+    data-message="<?= e($_SESSION['flash']['msg'] ?? '') ?>"></div>
+  <?php unset($_SESSION['flash']); ?>
+<?php endif; ?>
 </main>
+<?php if ($isAjaxRequest) return; ?>
     <?php
-    $devNameFooter = trim((string)($pharmacy['footer_credit'] ?? '')) ?: 'Zohaib Aslam';
-    $devEmailFooter = trim((string)($pharmacy['footer_email'] ?? '')) ?: DEV_EMAIL;
+    $devNameFooter = DEV_NAME;
     $devPhoneDisplay = DEV_PHONE ?: trim((string)($pharmacy['phone'] ?? ''));
     $waFooterDigits = preg_replace('/[^0-9]/', '', (string)$devPhoneDisplay);
     ?>
     <footer class="app-footer no-print mt-auto border-t border-slate-200 bg-white/80 py-5 px-4 text-center text-xs text-slate-500">
       <div class="max-w-4xl mx-auto space-y-2">
         <div class="flex flex-wrap items-center justify-center gap-3 font-semibold text-slate-600">
-          <button type="button" onclick="document.getElementById('aboutDevModal').classList.remove('hidden')" class="hover:text-teal-700 transition">About Developer</button>
+          <a href="developer.php" class="hover:text-teal-700 transition">About Developer</a>
           <span class="text-slate-300">|</span>
           <button type="button" onclick="document.getElementById('licenseModal').classList.remove('hidden')" class="hover:text-teal-700 transition">Software License</button>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-500">
-          <span>Software by <b class="text-teal-700 font-bold"><?= e($devNameFooter) ?></b></span>
+          <span>Software by <b class="text-teal-700 font-bold"><?= e(DEV_COMPANY) ?> | <?= e($devNameFooter) ?></b></span>
           <span class="text-slate-300">|</span>
           <a href="https://wa.me/<?= e($waFooterDigits) ?>" target="_blank" class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-emerald-700">
             <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
             <span><?= e($devPhoneDisplay) ?></span>
           </a>
           <span class="text-slate-300">|</span>
-          <span>&copy; <?= date('Y') ?> <b class="text-slate-800 font-bold"><?= e($pharmacy['pharmacy_name']) ?>.</b></span>
+          <span>&copy; <?= date('Y') ?> <b id="pharmacyFooterName" class="text-slate-800 font-bold"><?= e($pharmacy['pharmacy_name']) ?>.</b></span>
         </div>
       </div>
     </footer>
-
-    <!-- About Developer Modal -->
-    <div id="aboutDevModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-300 shadow-2xl text-left">
-        <div class="flex justify-between items-center border-b pb-3 mb-4">
-          <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-code text-teal-600 mr-1.5"></i> About Developer</h3>
-          <button type="button" onclick="document.getElementById('aboutDevModal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
-        </div>
-        <div class="space-y-2.5 text-xs text-slate-600">
-          <p><b class="text-slate-800">Developer:</b> <?= e($devNameFooter) ?></p>
-          <p><b class="text-slate-800">Contact / WhatsApp:</b> <?= e($devPhoneDisplay) ?></p>
-          <?php if ($devEmailFooter !== ''): ?><p><b class="text-slate-800">Email:</b> <?= e($devEmailFooter) ?></p><?php endif; ?>
-          <p><b class="text-slate-800">Product:</b> <?= e($pharmacy['pharmacy_name']) ?> — Pharmacy POS, Inventory &amp; Udhar Khata Suite</p>
-        </div>
-      </div>
-    </div>
 
     <!-- Software License Modal -->
     <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
@@ -61,8 +51,8 @@
   <?php
   $mobileMorePages = isAdmin() || isInventoryManager();
   $mobileMoreActivePages = isAdmin()
-      ? ['restock.php', 'sales.php', 'customers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
-      : ['restock.php'];
+      ? ['restock.php', 'low_stock.php', 'sales.php', 'customers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
+      : ['restock.php', 'low_stock.php'];
   $mobileMoreIsActive = in_array($currentPage, $mobileMoreActivePages, true);
   $mobileNavColumns = isAdmin() ? 4 : (isInventoryManager() ? 3 : 2);
   ?>
@@ -88,6 +78,7 @@
       <div id="mobileMoreMenu" class="mobile-more-menu hidden">
         <?php if (canManageInventory()): ?>
         <a href="restock.php" class="<?= $currentPage === 'restock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-boxes-stacked w-4 text-center"></i><span>Restock Inventory</span></a>
+        <a href="low_stock.php" class="<?= $currentPage === 'low_stock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-bell w-4 text-center"></i><span>Low / New Stock</span></a>
         <?php endif; ?>
         <?php if (isAdmin()): ?>
         <a href="sales.php" class="<?= $currentPage === 'sales.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i><span>Sales History</span></a>
@@ -184,6 +175,7 @@ if (mobileMoreButton && mobileMoreMenu) {
   function navigateTo(page) {
     if (!page) return;
     if (page.external) window.open(page.url, '_blank');
+    else if (typeof window.zaNavigate === 'function') window.zaNavigate(page.url);
     else window.location.href = page.url;
   }
 
@@ -243,6 +235,17 @@ if (mobileMoreButton && mobileMoreMenu) {
       input.focus();
       input.select();
     } else if (e.key === 'Escape') {
+      if (!document.querySelector('.swal2-container.swal2-shown')) {
+        const openModals = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)'));
+        const modal = openModals[openModals.length - 1];
+        if (modal) {
+          const closeButton = Array.from(modal.querySelectorAll('button')).find(button => button.querySelector('.fa-xmark'));
+          if (closeButton) {
+            e.preventDefault();
+            closeButton.click();
+          }
+        }
+      }
       setUserMenuOpen(false);
       if (mobileMoreButton) setMobileMoreOpen(false);
       box.classList.add('hidden');
@@ -261,6 +264,37 @@ updateClock();
 setInterval(updateClock, 15000);
 </script>
 
+<?php
+if (!empty($_SESSION['show_stock_alert'])) {
+    $lowCount = (int)$pdo->query("SELECT COUNT(*) FROM medicines WHERE quantity < min_stock")->fetchColumn();
+    $expiryCount = 0;
+    foreach ($pdo->query("SELECT m.id, m.expiry_date FROM medicines m WHERE m.expiry_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY)")->fetchAll() as $expiryMedicine) {
+        $dismissed = $pdo->prepare("SELECT COUNT(*) FROM stock_alert_dismissals WHERE medicine_id = ? AND expiry_date = ?");
+        $dismissed->execute([(int)$expiryMedicine['id'], (string)$expiryMedicine['expiry_date']]);
+        if ((int)$dismissed->fetchColumn() === 0) $expiryCount++;
+    }
+    unset($_SESSION['show_stock_alert']);
+}
+?>
+<?php if (isset($lowCount, $expiryCount) && ($lowCount > 0 || $expiryCount > 0)): ?>
+<script>
+  Swal.fire({
+    title: 'Medicine Stock Alert',
+    html: '<div style="text-align:left"><b class="text-amber-700"><?= $lowCount ?> low-stock medicine<?= $lowCount === 1 ? '' : 's' ?></b><br><b class="text-rose-700"><?= $expiryCount ?> expiry / near-expiry medicine<?= $expiryCount === 1 ? '' : 's' ?></b></div>',
+    icon: 'warning',
+    confirmButtonText: 'Open Alert Page',
+    showCancelButton: true,
+    cancelButtonText: 'Later',
+    confirmButtonColor: '#0e7e75'
+  }).then(result => {
+    if (result.isConfirmed) {
+      if (typeof window.zaNavigate === 'function') window.zaNavigate('low_stock.php');
+      else window.location.href = 'low_stock.php';
+    }
+  });
+</script>
+<?php endif; ?>
+
 <?php if (!empty($_SESSION['flash'])): ?>
 <script>
   Swal.fire({
@@ -271,6 +305,8 @@ setInterval(updateClock, 15000);
   });
 </script>
 <?php unset($_SESSION['flash']); endif; ?>
+
+<script src="assets/js/ajax-navigation.js?v=<?= filemtime(__DIR__ . '/../assets/js/ajax-navigation.js') ?>"></script>
 
 </body>
 </html>

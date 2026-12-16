@@ -20,18 +20,20 @@ if ($token !== '' && $sec && strtoupper($token) === strtoupper((string)$sec['unl
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
   <script src="assets/js/theme.js"></script>
   <style>
-    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fff8f2; color: #2b1b12; }
-    body.bg-slate-950 { background: #fff8f2; }
-    body > .max-w-sm { background: #fff; color: #2b1b12; border-color: #ead2c2; border-radius: 16px; box-shadow: 0 8px 24px rgba(90, 45, 16, .08); }
-    .max-w-sm h2 { color: #2b1b12; }
-    .max-w-sm p { color: #5f4637; }
-    .max-w-sm a { background: #b94700; color: #fff; }
-    .max-w-sm a:hover { background: #963b00; }
+    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #f2f9f7; color: #173a36; }
+    body.bg-slate-950 { background: #f2f9f7; }
+    body > .max-w-sm { background: #fff; color: #173a36; border-color: #c9dfda; border-radius: 16px; box-shadow: 0 8px 24px rgba(14, 80, 72, .08); }
+    .max-w-sm h2 { color: #173a36; }
+    .max-w-sm p { color: #526e69; }
+    html:not(.dark-theme) .max-w-sm .text-rose-400 { color: #9f1239; }
+    html:not(.dark-theme) .max-w-sm .text-emerald-400 { color: #047857; }
+    .max-w-sm a { background: #09675f; color: #fff; }
+    .max-w-sm a:hover { background: #075e57; }
     html.dark-theme body,
-    html.dark-theme body.bg-slate-950 { background: #15100d; color: #fff1e5; }
-    html.dark-theme body > .max-w-sm { background: #211812; color: #fff1e5; border-color: #79563f; }
-    html.dark-theme .max-w-sm h2 { color: #fff1e5; }
-    html.dark-theme .max-w-sm p { color: #ddc1ac; }
+    html.dark-theme body.bg-slate-950 { background: #101b19; color: #e9f5f2; }
+    html.dark-theme body > .max-w-sm { background: #182522; color: #e9f5f2; border-color: #416d65; }
+    html.dark-theme .max-w-sm h2 { color: #e9f5f2; }
+    html.dark-theme .max-w-sm p { color: #b1c9c3; }
   </style>
   <link rel="stylesheet" href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/assets/css/theme.css') ?>" />
 </head>

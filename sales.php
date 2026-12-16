@@ -3,6 +3,26 @@ require_once 'config.php';
 requireAdmin();
 $pharmacy = getPharmacySettings($pdo);
 
+function deleteSaleRecord($pdo, int $saleId): void {
+    $items = $pdo->prepare("SELECT medicine_id, SUM(quantity) AS quantity FROM sale_items WHERE sale_id = ? GROUP BY medicine_id");
+    $items->execute([$saleId]);
+    $returns = $pdo->prepare("SELECT medicine_id, SUM(quantity) AS quantity FROM sales_returns WHERE sale_id = ? AND restocked = 1 GROUP BY medicine_id");
+    $returns->execute([$saleId]);
+    $restockedByMedicine = [];
+    foreach ($returns->fetchAll() as $return) {
+        $restockedByMedicine[(int)$return['medicine_id']] = (int)$return['quantity'];
+    }
+    foreach ($items->fetchAll() as $it) {
+        $medId = (int)$it['medicine_id'];
+        if ($medId <= 0) continue;
+        $restoreQuantity = max(0, (int)$it['quantity'] - ($restockedByMedicine[$medId] ?? 0));
+        if ($restoreQuantity > 0) {
+            $pdo->prepare("UPDATE medicines SET quantity = quantity + ? WHERE id = ?")->execute([$restoreQuantity, $medId]);
+        }
+    }
+    $pdo->prepare("DELETE FROM sales WHERE id = ?")->execute([$saleId]);
+}
+
 if (isset($_GET['ajax_id'])) {
     header('Content-Type: application/json');
     $stmt = $pdo->prepare("SELECT * FROM sales WHERE id = ?");
@@ -29,43 +49,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $saleId = (int)$_POST['sale_id'];
         try {
             $pdo->beginTransaction();
-            $saleMetaStmt = $pdo->prepare("SELECT customer_id, udhar_amount FROM sales WHERE id = ?");
-            $saleMetaStmt->execute([$saleId]);
-            $saleMeta = $saleMetaStmt->fetch();
-
-            $items = $pdo->prepare("SELECT medicine_id, SUM(quantity) AS quantity FROM sale_items WHERE sale_id = ? GROUP BY medicine_id");
-            $items->execute([$saleId]);
-            $returns = $pdo->prepare("SELECT medicine_id, SUM(quantity) AS quantity FROM sales_returns WHERE sale_id = ? AND restocked = 1 GROUP BY medicine_id");
-            $returns->execute([$saleId]);
-            $restockedByMedicine = [];
-            foreach ($returns->fetchAll() as $return) {
-                $restockedByMedicine[(int)$return['medicine_id']] = (int)$return['quantity'];
-            }
-            foreach ($items->fetchAll() as $it) {
-                $restoreQuantity = max(0, (int)$it['quantity'] - ($restockedByMedicine[(int)$it['medicine_id']] ?? 0));
-                if ($restoreQuantity > 0) {
-                    $pdo->prepare("UPDATE medicines SET quantity = quantity + ? WHERE id = ?")->execute([$restoreQuantity, $it['medicine_id']]);
-                }
-            }
-            if ($saleMeta && !empty($saleMeta['customer_id']) && (float)$saleMeta['udhar_amount'] > 0) {
-                $pdo->prepare("UPDATE customers SET udhar_balance = MAX(0, udhar_balance - ?) WHERE id = ?")
-                    ->execute([(float)$saleMeta['udhar_amount'], (int)$saleMeta['customer_id']]);
-                $pdo->prepare("DELETE FROM udhar_transactions WHERE sale_id = ?")->execute([$saleId]);
-            }
-            $pdo->prepare("DELETE FROM sales WHERE id = ?")->execute([$saleId]);
+            deleteSaleRecord($pdo, $saleId);
             $pdo->commit();
 
             syncPosExcel($pdo);
             syncSalesExcel($pdo);
             syncInventoryExcel($pdo);
-            if ($saleMeta && !empty($saleMeta['customer_id'])) {
-                syncCustomersExcel($pdo);
-                syncUdharExcel($pdo);
-            }
-            $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Invoice deleted, stock restored & Excel updated!'];
+            $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Sale record deleted & stock restored!'];
         } catch (Exception $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Delete failed!'];
+        }
+    } elseif ($action === 'delete_selected') {
+        $rawIds = $_POST['sale_ids'] ?? '';
+        $ids = array_values(array_unique(array_filter(array_map('intval', is_array($rawIds) ? $rawIds : explode(',', (string)$rawIds)), static fn($v) => $v > 0)));
+        if (empty($ids)) {
+            $_SESSION['flash'] = ['type' => 'warning', 'msg' => 'Select at least one sale row to delete.'];
+        } else {
+            try {
+                $pdo->beginTransaction();
+                foreach ($ids as $sid) {
+                    deleteSaleRecord($pdo, $sid);
+                }
+                $pdo->commit();
+                syncPosExcel($pdo);
+                syncSalesExcel($pdo);
+                syncInventoryExcel($pdo);
+                $_SESSION['flash'] = ['type' => 'success', 'msg' => count($ids) . ' sale record(s) deleted & stock restored!'];
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Bulk delete failed!'];
+            }
         }
     } elseif ($action === 'return_sale') {
         $saleId = (int)$_POST['sale_id'];
@@ -98,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("INSERT INTO sales_returns (sale_id, invoice_no, medicine_id, medicine_name, quantity, refund_amount, reason, restocked, processed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 ->execute([$saleId, $invoiceNo, $medId, $item['medicine_name'], $retQty, $refundAmt, $reason, $restock, $_SESSION['user_name'] ?? 'Admin']);
 
-            if ($restock === 1) {
+            if ($restock === 1 && $medId > 0) {
                 $stockUpdate = $pdo->prepare("UPDATE medicines SET quantity = quantity + ? WHERE id = ?");
                 $stockUpdate->execute([$retQty, $medId]);
                 if ($stockUpdate->rowCount() !== 1) {
@@ -109,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             syncInventoryExcel($pdo);
             syncSalesExcel($pdo);
-            $stockMessage = $restock === 1 ? 'Stock restored to inventory.' : 'Marked as not restocked.';
+            $stockMessage = ($restock === 1 && $medId > 0) ? 'Stock restored to inventory.' : 'Marked as not restocked.';
             $_SESSION['flash'] = ['type' => 'success', 'msg' => "Returned $retQty x {$item['medicine_name']} (Rs. " . number_format($refundAmt, 2) . "). $stockMessage"];
         } catch (Exception $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -144,34 +158,36 @@ if (!in_array($period, ['today', '7days', '30days', 'all'], true)) {
     $period = '30days';
 }
 
-$whereSql = 'WHERE 1=1';
+// Paid sales only (unpaid Udhar records stay exclusively on the Udhar/Customers page until collected)
+$basePaidSql = 'COALESCE(s.udhar_amount, 0) = 0';
+$whereSql = "WHERE $basePaidSql";
 $queryParams = [];
 $dateLabel = 'All Dates';
 if ($filterDateValue) {
-    $whereSql = 'WHERE s.created_at >= ? AND s.created_at < ?';
+    $whereSql = "WHERE $basePaidSql AND s.created_at >= ? AND s.created_at < ?";
     $queryParams = [$dateStart, $dateEnd];
     $dateLabel = $filterDateValue->format('d M Y');
 } elseif ($period === 'today') {
-    $whereSql = 'WHERE DATE(s.created_at) = CURDATE()';
+    $whereSql = "WHERE $basePaidSql AND DATE(s.created_at) = CURDATE()";
     $dateLabel = 'Today (' . date('d M Y') . ')';
 } elseif ($period === '7days') {
-    $whereSql = 'WHERE s.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)';
+    $whereSql = "WHERE $basePaidSql AND s.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
     $dateLabel = 'Last 7 Days';
 } elseif ($period === '30days') {
-    $whereSql = 'WHERE s.created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)';
+    $whereSql = "WHERE $basePaidSql AND s.created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
     $dateLabel = 'Last 30 Days';
 }
 
 if (($_GET['export'] ?? '') === 'excel') {
     $exportStmt = $pdo->prepare("
         SELECT s.invoice_no, s.created_at, s.customer_name, s.customer_phone,
-               COALESCE((SELECT GROUP_CONCAT(CONCAT(si.medicine_name, ' (Qty: ', si.quantity, ')') SEPARATOR ' | ')
+               COALESCE((SELECT GROUP_CONCAT(CONCAT(si.medicine_name, ' (Rs.', si.unit_price, ' x ', si.quantity, ')') SEPARATOR ' | ')
                          FROM sale_items si WHERE si.sale_id = s.id), 'N/A') AS medicines,
                COALESCE((SELECT SUM(sr.refund_amount) FROM sales_returns sr WHERE sr.sale_id = s.id), 0) AS refunded_total,
                s.total_amount - COALESCE((SELECT SUM(sr.refund_amount) FROM sales_returns sr WHERE sr.sale_id = s.id), 0) AS net_total,
                COALESCE((SELECT GROUP_CONCAT(CONCAT(sr.medicine_name, ' (Qty: ', sr.quantity, ')') SEPARATOR ' | ')
                          FROM sales_returns sr WHERE sr.sale_id = s.id), '') AS returns_detail,
-               s.subtotal, s.discount, s.tax_amount, s.total_amount, s.paid_amount, s.udhar_amount, s.payment_method, s.sold_by
+               s.subtotal, s.discount, s.tax_amount, s.total_amount, s.payment_method, s.sold_by
         FROM sales s
         $whereSql
         ORDER BY s.created_at DESC, s.id DESC
@@ -192,18 +208,18 @@ if (($_GET['export'] ?? '') === 'excel') {
     header('Content-Disposition: attachment; filename="' . $pharmacyFilename . '_Sales_' . $filenameDate . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, [$safeCsvText($pharmacy['pharmacy_name']) . ' - Detail Transaction Log']);
+    fputcsv($out, [$safeCsvText($pharmacy['pharmacy_name']) . ' - Sales History']);
     fputcsv($out, ['Period', $dateLabel, 'Generated', date('Y-m-d H:i:s')]);
     fputcsv($out, ['Invoices', count($exportRows), 'Gross Sales (PKR)', number_format($exportGrossTotal, 2, '.', ''), 'Refunds (PKR)', number_format($exportRefundTotal, 2, '.', ''), 'Net Sales (PKR)', number_format($exportNetTotal, 2, '.', '')]);
     fputcsv($out, []);
-    fputcsv($out, ['Invoice No', 'Date & Time', 'Customer Name', 'Customer Phone', 'Medicines & Quantities', 'Refunded (PKR)', 'Net Sales (PKR)', 'Returned Medicines', 'Subtotal (PKR)', 'Discount (PKR)', 'Tax (PKR)', 'Total Bill (PKR)', 'Paid (PKR)', 'Udhar (PKR)', 'Payment Method', 'Cashier']);
+    fputcsv($out, ['Invoice No', 'Date & Time', 'Customer Name', 'Customer Phone', 'Medicines & Unit Prices', 'Refunded (PKR)', 'Net Sales (PKR)', 'Returned Medicines', 'Subtotal (PKR)', 'Discount (PKR)', 'Tax (PKR)', 'Total Paid (PKR)', 'Payment Method', 'Cashier']);
     foreach ($exportRows as $row) {
         fputcsv($out, [
             $safeCsvText($row['invoice_no']), $row['created_at'],
             $safeCsvText($row['customer_name']), $safeCsvText($row['customer_phone']),
             $safeCsvText($row['medicines']), $row['refunded_total'], $row['net_total'],
             $safeCsvText($row['returns_detail']), $row['subtotal'], $row['discount'],
-            $row['tax_amount'], $row['total_amount'], $row['paid_amount'], $row['udhar_amount'],
+            $row['tax_amount'], $row['total_amount'],
             $safeCsvText($row['payment_method']), $safeCsvText($row['sold_by'])
         ]);
     }
@@ -217,12 +233,8 @@ $salesStmt->execute($queryParams);
 $sales = $salesStmt->fetchAll();
 
 $salesGrossTotal = 0.0;
-$salesPaidTotal = 0.0;
-$salesUdharTotal = 0.0;
 foreach ($sales as $sale) {
     $salesGrossTotal += (float)$sale['total_amount'];
-    $salesPaidTotal += (float)($sale['paid_amount'] ?? $sale['total_amount']);
-    $salesUdharTotal += (float)($sale['udhar_amount'] ?? 0);
 }
 
 $itemsWhere = str_replace('WHERE ', 'JOIN sales s ON s.id = si.sale_id WHERE ', $whereSql);
@@ -271,7 +283,7 @@ include 'includes/layout_top.php';
   }
 </style>
 
-<!-- Top Search & Filter Bar (Matching Reference Image 2) -->
+<!-- Top Search & Filter Bar -->
 <div class="no-print animate-fade-up bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-5 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
   <form method="GET" class="flex flex-wrap items-center gap-2.5 flex-1">
     <div class="relative flex-1 min-w-[220px] max-w-sm">
@@ -280,24 +292,28 @@ include 'includes/layout_top.php';
         class="w-full bg-white border-2 border-teal-500 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none">
     </div>
 
-    <select name="period" onchange="this.form.submit()" class="bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-teal-800 shadow-sm">
+    <select name="period" onchange="this.form.requestSubmit()" class="bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-teal-800 shadow-sm">
       <option value="today" <?= $period === 'today' && $filterDate === '' ? 'selected' : '' ?>>Today</option>
       <option value="7days" <?= $period === '7days' && $filterDate === '' ? 'selected' : '' ?>>Last 7 Days</option>
       <option value="30days" <?= $period === '30days' && $filterDate === '' ? 'selected' : '' ?>>Last 30 Days</option>
       <option value="all" <?= $period === 'all' && $filterDate === '' ? 'selected' : '' ?>>All Dates</option>
     </select>
 
-    <input type="date" name="date" value="<?= e($filterDate) ?>" onchange="this.form.submit()" title="Exact Date" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs">
+    <input type="date" name="date" value="<?= e($filterDate) ?>" onchange="this.form.requestSubmit()" title="Exact Date" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs">
     <?php if ($filterDate !== ''): ?>
       <a href="sales.php?period=30days" class="bg-slate-100 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold">Clear Date</a>
     <?php endif; ?>
   </form>
 
   <div class="flex flex-wrap items-center gap-2">
-    <a href="<?= e($excelUrl) ?>" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold">
+    <button type="button" onclick="confirmBulkDelete()" id="bulkDeleteBtn"
+      class="bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">
+      <i class="fa-solid fa-trash-can mr-1"></i> Delete Selected (<span id="selectedCount">0</span>)
+    </button>
+    <a href="<?= e($excelUrl) ?>" class="bg-emerald-600 text-white hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold">
       <i class="fa-solid fa-file-excel mr-1"></i> Excel
     </a>
-    <button type="button" onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold border border-slate-900 shadow">
+    <button type="button" onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white hover:text-white px-5 py-2.5 rounded-xl text-xs font-bold border border-slate-900 shadow">
       <i class="fa-solid fa-print mr-1.5"></i> Print
     </button>
   </div>
@@ -312,13 +328,12 @@ include 'includes/layout_top.php';
   </div>
   <p class="text-xs text-slate-500">
     <?= e($dateLabel) ?> &bull; Gross: <b>Rs. <?= number_format($salesGrossTotal, 0) ?></b> &bull;
-    Paid: <b class="text-emerald-700">Rs. <?= number_format($salesPaidTotal, 0) ?></b> &bull;
-    Udhar: <b class="text-rose-600">Rs. <?= number_format($salesUdharTotal, 0) ?></b> &bull;
-    Net: <b class="text-teal-700">Rs. <?= number_format($salesTotal, 0) ?></b>
+    Refunds: <b class="text-rose-600">Rs. <?= number_format($refundsTotal, 0) ?></b> &bull;
+    Net Paid Sales: <b class="text-teal-700">Rs. <?= number_format($salesTotal, 0) ?></b>
   </p>
 </div>
 
-<!-- Detail Transaction Table with Deep Teal Header (Matching Reference Image 2) -->
+<!-- Detail Transaction Table -->
 <div id="salesReport" class="animate-fade-up delay-1 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
   <div class="hidden print:block text-center p-5 border-b border-slate-200">
     <h1 class="text-2xl font-extrabold"><?= e($pharmacy['pharmacy_name']) ?></h1>
@@ -328,20 +343,23 @@ include 'includes/layout_top.php';
   </div>
 
   <div class="overflow-x-auto">
-    <table class="w-full text-left text-xs">
-      <thead style="background: linear-gradient(90deg, #0f766e, #115e59);" class="text-white uppercase text-[11px] font-extrabold tracking-wider">
+    <table class="w-full text-left text-[11px]">
+      <thead style="background: linear-gradient(90deg, #0f766e, #115e59);" class="text-white uppercase text-[10px] font-extrabold tracking-wide">
         <tr>
-          <th class="p-3.5 w-10 no-print"><input type="checkbox" id="selectAllRows" onclick="document.querySelectorAll('.row-check').forEach(c => c.checked = this.checked)" class="rounded"></th>
-          <th class="p-3.5">SR #</th>
-          <th class="p-3.5">DATE &amp; TIME</th>
-          <th class="p-3.5">CUSTOMER</th>
-          <th class="p-3.5">PRODUCTS &amp; QTY</th>
-          <th class="p-3.5">TOTAL AMOUNT</th>
-          <th class="p-3.5">PAID</th>
-          <th class="p-3.5">PAYMENT METHOD</th>
-          <th class="p-3.5">REMARKS</th>
-          <th class="p-3.5">STATUS</th>
-          <th class="p-3.5 text-center no-print">ACTIONS</th>
+          <th class="p-2 w-8 no-print"><input type="checkbox" id="selectAllRows" onclick="toggleAllRows(this.checked)" class="rounded"></th>
+          <th class="p-2">SR #</th>
+          <th class="p-2">DATE &amp; TIME</th>
+          <th class="p-2">CUSTOMER</th>
+          <th class="p-2">PRODUCT</th>
+          <th class="p-2 text-right">AMOUNT</th>
+          <th class="p-2 text-center">QTY</th>
+          <th class="p-2 text-right">DISCOUNT</th>
+          <th class="p-2 text-right">TOTAL AMOUNT</th>
+          <th class="p-2 text-right">PAID</th>
+          <th class="p-2">PAYMENT METHOD</th>
+          <th class="p-2">REMARKS</th>
+          <th class="p-2">STATUS</th>
+          <th class="p-2 text-center no-print">ACTIONS</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-200/80">
@@ -351,68 +369,77 @@ include 'includes/layout_top.php';
           $saleRefund = (float)($refundTotalsBySale[(int)$s['id']] ?? 0);
           $saleNet = (float)$s['total_amount'] - $saleRefund;
           $paidAmt = (float)($s['paid_amount'] ?? $s['total_amount']);
-          $udharAmt = (float)($s['udhar_amount'] ?? 0);
         ?>
-          <tr class="sale-row hover:bg-teal-50/40 transition">
-            <td class="p-3.5 no-print"><input type="checkbox" class="row-check rounded"></td>
-            <td class="p-3.5 font-mono font-bold text-slate-500"><?= $idx + 1 ?></td>
-            <td class="p-3.5 whitespace-nowrap text-slate-700 font-medium">
+          <tr class="sale-row hover:bg-teal-700 transition">
+            <td class="p-2 no-print"><input type="checkbox" class="row-check rounded" value="<?= (int)$s['id'] ?>" onchange="updateSelectedCount()"></td>
+            <td class="p-2 font-mono font-bold text-slate-500"><?= $idx + 1 ?></td>
+            <td class="p-2 whitespace-nowrap text-slate-700 font-medium">
               <?= date('j M Y,', strtotime($s['created_at'])) ?><br>
               <span class="text-slate-500"><?= date('H:i', strtotime($s['created_at'])) ?></span>
               <span class="block text-[10px] font-mono text-teal-700 font-bold"><?= e($s['invoice_no']) ?></span>
             </td>
-            <td class="p-3.5">
+            <td class="p-2">
               <p class="italic font-semibold text-slate-700"><?= e($s['customer_name']) ?></p>
               <?php if (!empty($s['customer_phone'])): ?><p class="text-[10px] font-mono text-slate-400"><?= e($s['customer_phone']) ?></p><?php endif; ?>
             </td>
-            <td class="p-3.5">
-              <div class="space-y-1 max-w-xs">
+            <td class="p-2 min-w-32">
+              <div class="space-y-1 max-w-[180px]">
                 <?php if ($sItems): foreach ($sItems as $it): $returnedQty = (int)($it['returned_quantity'] ?? 0); ?>
-                  <div class="flex items-baseline justify-between gap-3">
-                    <div>
-                      <span class="font-bold text-slate-800"><?= e($it['medicine_name']) ?></span>
-                      <span class="block text-[11px] font-bold text-teal-700">x <?= (int)$it['quantity'] ?></span>
-                      <?php if ($returnedQty > 0): ?><span class="block text-[10px] text-rose-600 font-semibold">Returned: <?= $returnedQty ?></span><?php endif; ?>
-                    </div>
-                    <span class="font-extrabold text-purple-700 whitespace-nowrap">Rs.<?= number_format((float)$it['total_price'], 0) ?></span>
+                  <div class="border-b border-slate-100 pb-1 last:border-b-0 last:pb-0">
+                    <span class="font-bold text-slate-800"><?= e($it['medicine_name']) ?></span>
+                    <?php if ($returnedQty > 0): ?><span class="block text-[9px] text-rose-600 font-semibold">Returned: <?= $returnedQty ?></span><?php endif; ?>
                   </div>
                 <?php endforeach; else: ?>
                   <span class="text-slate-400 italic">No items</span>
                 <?php endif; ?>
               </div>
             </td>
-            <td class="p-3.5 font-extrabold text-slate-900 whitespace-nowrap">
+            <td class="p-2 text-right whitespace-nowrap">
+              <div class="space-y-1">
+                <?php if ($sItems): foreach ($sItems as $it): ?>
+                  <div class="font-bold text-purple-700 border-b border-slate-100 pb-1 last:border-b-0 last:pb-0">Rs.<?= number_format((float)$it['unit_price'], 2) ?></div>
+                <?php endforeach; endif; ?>
+              </div>
+            </td>
+            <td class="p-2 text-center whitespace-nowrap">
+              <div class="space-y-1">
+                <?php if ($sItems): foreach ($sItems as $it): ?>
+                  <div class="font-bold text-teal-700 border-b border-slate-100 pb-1 last:border-b-0 last:pb-0"><?= (int)$it['quantity'] ?></div>
+                <?php endforeach; endif; ?>
+              </div>
+            </td>
+            <td class="p-2 text-right font-bold text-rose-700 whitespace-nowrap">
+              Rs.<?= number_format((float)($s['discount'] ?? 0), 2) ?>
+            </td>
+            <td class="p-2 font-extrabold text-slate-900 whitespace-nowrap text-right">
               Rs.<?= number_format($saleNet, 0) ?>
               <?php if ($saleRefund > 0): ?><span class="block text-[10px] text-rose-600 font-semibold">Refund: Rs.<?= number_format($saleRefund, 0) ?></span><?php endif; ?>
             </td>
-            <td class="p-3.5 font-extrabold text-emerald-600 whitespace-nowrap">
+            <td class="p-2 font-extrabold text-emerald-600 whitespace-nowrap text-right">
               Rs.<?= number_format($paidAmt, 0) ?>
-              <?php if ($udharAmt > 0): ?><span class="block text-[10px] text-rose-600">Udhar: Rs.<?= number_format($udharAmt, 0) ?></span><?php endif; ?>
             </td>
-            <td class="p-3.5">
-              <span class="inline-block px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-600">
+            <td class="p-2">
+              <span class="payment-method-badge inline-block px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-600">
                 <?= e(strtoupper($s['payment_method'])) ?>
               </span>
             </td>
-            <td class="p-3.5 text-slate-500">
+            <td class="p-2 text-slate-500">
               <?php if (!empty($s['doctor_name'])): ?><div>Dr. <?= e($s['doctor_name']) ?></div><?php endif; ?>
               <?php if ($sRets): ?><div class="text-rose-600 font-semibold">Has Return(s)</div><?php endif; ?>
               <?php if (empty($s['doctor_name']) && !$sRets): ?><span class="text-slate-400">By <?= e($s['sold_by']) ?></span><?php endif; ?>
             </td>
-            <td class="p-3.5 whitespace-nowrap">
+            <td class="p-2 whitespace-nowrap">
               <?php if ($sRets && $saleNet <= 0): ?>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">REFUNDED</span>
-              <?php elseif ($udharAmt > 0): ?>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-300">UDHAR DUE</span>
               <?php else: ?>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-300"><i class="fa-solid fa-check"></i> PAID</span>
               <?php endif; ?>
             </td>
-            <td class="p-3.5 text-center whitespace-nowrap no-print">
+            <td class="p-2 text-center whitespace-nowrap no-print">
               <div class="inline-flex items-center gap-1.5">
                 <?php if ($sItems): ?>
                   <button type="button" onclick='openReturnModal(<?= (int)$s["id"] ?>, <?= json_encode($s["invoice_no"]) ?>, <?= json_encode($sItems, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
-                    class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-500 hover:text-white inline-flex items-center justify-center" title="Sales Return / Refund">
+                    class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-600 hover:text-white inline-flex items-center justify-center" title="Sales Return / Refund">
                     <i class="fa-solid fa-rotate-left text-[11px]"></i>
                   </button>
                 <?php endif; ?>
@@ -425,20 +452,21 @@ include 'includes/layout_top.php';
                   <i class="fa-solid fa-file-lines text-[11px]"></i>
                 </button>
                 <button type="button" onclick="confirmDeleteSale(<?= (int)$s['id'] ?>, '<?= e($s['invoice_no']) ?>')"
-                  class="w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white inline-flex items-center justify-center" title="Delete Invoice">
-                  <i class="fa-solid fa-trash text-[11px]"></i>
+                  class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white inline-flex items-center gap-1 text-[11px] font-bold" title="Delete Sale">
+                  <i class="fa-solid fa-trash"></i> Delete
                 </button>
               </div>
             </td>
           </tr>
         <?php endforeach; ?>
-        <?php if (empty($sales)): ?><tr><td colspan="11" class="p-8 text-center text-slate-400">No sales found for <?= e($dateLabel) ?>.</td></tr><?php endif; ?>
+        <?php if (empty($sales)): ?><tr><td colspan="14" class="p-8 text-center text-slate-400">No paid sales found for <?= e($dateLabel) ?>.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>
 </div>
 
 <form id="deleteSaleForm" method="POST" class="hidden"><input type="hidden" name="action" value="delete_sale"><input type="hidden" name="sale_id" id="delSaleId"></form>
+<form id="bulkDeleteForm" method="POST" class="hidden"><input type="hidden" name="action" value="delete_selected"><input type="hidden" name="sale_ids" id="bulkSaleIds"></form>
 
 <!-- Sales Return Modal -->
 <div id="returnModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
@@ -467,17 +495,21 @@ include 'includes/layout_top.php';
       </label>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 font-semibold">Cancel</button>
-        <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white font-bold">Process Refund</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white hover:text-white font-bold">Process Refund</button>
       </div>
     </form>
   </div>
 </div>
 
 <div id="invoiceModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-scale-in border border-slate-300">
+  <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-scale-in border border-slate-300">
+    <button type="button" onclick="document.getElementById('invoiceModal').classList.add('hidden')" aria-label="Close invoice"
+      class="absolute top-3 right-3 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 no-print">
+      <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+    </button>
     <div id="invoiceBody" class="text-sm space-y-2"></div>
     <div class="flex gap-2 mt-5 no-print">
-      <button onclick="window.print()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold">Print</button>
+      <button onclick="window.print()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white hover:text-white py-2.5 rounded-xl font-bold">Print</button>
       <button onclick="document.getElementById('invoiceModal').classList.add('hidden')" class="flex-1 bg-slate-200 hover:bg-slate-300 py-2.5 rounded-xl font-bold">Close</button>
     </div>
   </div>
@@ -496,9 +528,26 @@ function filterSales() {
   const q = document.getElementById('saleSearch').value.toLowerCase();
   document.querySelectorAll('.sale-row').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });
 }
+function toggleAllRows(checked) {
+  document.querySelectorAll('.row-check').forEach(c => { c.checked = checked; });
+  updateSelectedCount();
+}
+function updateSelectedCount() {
+  const count = document.querySelectorAll('.row-check:checked').length;
+  const el = document.getElementById('selectedCount');
+  if (el) el.textContent = count;
+}
+function confirmBulkDelete() {
+  const ids = Array.from(document.querySelectorAll('.row-check:checked')).map(c => c.value);
+  if (!ids.length) {
+    return Swal.fire('No Selection', 'Check one or more sales rows first to delete.', 'info');
+  }
+  Swal.fire({ title: 'Delete ' + ids.length + ' Sale(s)?', text: 'Selected records will be removed and medicine stock restored.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Yes, Delete Selected' })
+    .then(res => { if (res.isConfirmed) { document.getElementById('bulkSaleIds').value = ids.join(','); document.getElementById('bulkDeleteForm').requestSubmit(); } });
+}
 function confirmDeleteSale(id, inv) {
   Swal.fire({ title: 'Delete Invoice ' + inv + '?', text: "Medicines stock will be restored back to inventory!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Yes, Delete' })
-  .then(res => { if (res.isConfirmed) { document.getElementById('delSaleId').value = id; document.getElementById('deleteSaleForm').submit(); } });
+  .then(res => { if (res.isConfirmed) { document.getElementById('delSaleId').value = id; document.getElementById('deleteSaleForm').requestSubmit(); } });
 }
 function openReturnModal(saleId, inv, items) {
   const returnableItems = items.filter(item => Number(item.returnable_quantity) > 0);
@@ -541,7 +590,7 @@ async function viewInvoice(id) {
     <tr>
       <td class="py-1.5 font-semibold text-slate-800">${escapeHtml(i.medicine_name)}</td>
       <td class="py-1.5 text-center font-extrabold text-emerald-700">${i.quantity}</td>
-      <td class="py-1.5 text-right text-slate-500">${parseFloat(i.unit_price).toFixed(0)}</td>
+      <td class="py-1.5 text-right text-slate-500">Rs. ${parseFloat(i.unit_price).toFixed(2)}</td>
       <td class="py-1.5 text-right font-bold">Rs. ${parseFloat(i.total_price).toFixed(2)}</td>
     </tr>`).join('') : '<tr><td colspan="4" class="py-2 text-center text-slate-400">No items</td></tr>';
   const returnRows = (sale.returns || []).map(item => `
@@ -579,8 +628,7 @@ async function viewInvoice(id) {
       <div class="flex justify-between text-slate-600"><span>Subtotal</span><span>Rs. ${parseFloat(sale.subtotal).toFixed(2)}</span></div>
       <div class="flex justify-between text-slate-600"><span>Discount</span><span>- Rs. ${parseFloat(sale.discount).toFixed(2)}</span></div>
       ${parseFloat(sale.tax_amount || 0) > 0 ? `<div class="flex justify-between text-slate-600"><span>Tax</span><span>+ Rs. ${parseFloat(sale.tax_amount).toFixed(2)}</span></div>` : ''}
-      <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1.5 border-t"><span>Total Bill</span><span class="text-emerald-700">Rs. ${parseFloat(sale.total_amount).toFixed(2)}</span></div>
-      ${parseFloat(sale.udhar_amount || 0) > 0 ? `<div class="flex justify-between text-xs text-rose-700 font-bold"><span>Udhar Amount</span><span>Rs. ${parseFloat(sale.udhar_amount).toFixed(2)}</span></div>` : ''}
+      <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1.5 border-t"><span>Total Paid</span><span class="text-emerald-700">Rs. ${parseFloat(sale.total_amount).toFixed(2)}</span></div>
     </div>
     ${returnsHtml}`;
   document.getElementById('invoiceModal').classList.remove('hidden');

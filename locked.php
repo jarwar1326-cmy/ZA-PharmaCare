@@ -36,22 +36,32 @@ $waLink = "https://wa.me/" . DEV_PHONE . "?text=" . $waText;
   <link rel="stylesheet" href="assets/fontawesome/css/all.min.css" />
   <script src="assets/js/theme.js"></script>
   <style>
-    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #fff8f2; color: #2b1b12; }
+    body { font-family: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; background: #f2f9f7; color: #173a36; }
     @keyframes pulseRing { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.08); opacity: 0.85; } }
     .lock-pulse { animation: pulseRing 2s ease-in-out infinite; }
-    body.bg-slate-950 { background: #fff8f2; }
-    body > .max-w-md { background: #fff; color: #2b1b12; border-color: #ead2c2; border-radius: 16px; box-shadow: 0 8px 24px rgba(90, 45, 16, .08); backdrop-filter: none; }
-    .max-w-md > h1 { color: #2b1b12; }
-    .max-w-md input { background: #fff8f2; border-color: #ead2c2; color: #2b1b12; border-radius: 12px; }
-    .max-w-md a.bg-emerald-600 { background: #b94700; }
-    .max-w-md a.bg-emerald-600:hover { background: #963b00; }
-    .max-w-md button[type="submit"] { background: #b94700; color: #fff; }
-    .max-w-md button[type="submit"]:hover { background: #963b00; }
+    body.bg-slate-950 { background: #f2f9f7; }
+    body > .max-w-md { background: #fff; color: #173a36; border-color: #c9dfda; border-radius: 16px; box-shadow: 0 8px 24px rgba(14, 80, 72, .08); backdrop-filter: none; }
+    .max-w-md > h1 { color: #173a36; }
+    .max-w-md input { background: #f2f9f7; border-color: #c9dfda; color: #173a36; border-radius: 12px; }
+    html:not(.dark-theme) .max-w-md label { color: #526e69; }
+    html:not(.dark-theme) .max-w-md input::placeholder { color: #526e69; opacity: 1; }
+    html:not(.dark-theme) .max-w-md form { border-color: #c9dfda; }
+    html:not(.dark-theme) .max-w-md .text-rose-400 { color: #9f1239; }
+    html:not(.dark-theme) .max-w-md [class~="text-rose-200"],
+    html:not(.dark-theme) .max-w-md [class~="text-rose-300/80"],
+    html:not(.dark-theme) .max-w-md [class~="text-rose-100"] { color: #881337; }
+    html:not(.dark-theme) .max-w-md [class~="bg-rose-500/20"],
+    html:not(.dark-theme) .max-w-md [class~="bg-rose-500/15"],
+    html:not(.dark-theme) .max-w-md [class~="bg-rose-600/30"] { background-color: #fff1f2; }
+    .max-w-md a.bg-emerald-600 { background: #09675f; }
+    .max-w-md a.bg-emerald-600:hover { background: #075e57; }
+    .max-w-md button[type="submit"] { background: #09675f; color: #fff; }
+    .max-w-md button[type="submit"]:hover { background: #075e57; }
     html.dark-theme body,
-    html.dark-theme body.bg-slate-950 { background: #15100d; color: #fff1e5; }
-    html.dark-theme body > .max-w-md { background: #211812; color: #fff1e5; border-color: #79563f; }
-    html.dark-theme .max-w-md > h1 { color: #fff1e5; }
-    html.dark-theme .max-w-md input { background: #18120e; border-color: #79563f; color: #fff1e5; }
+    html.dark-theme body.bg-slate-950 { background: #101b19; color: #e9f5f2; }
+    html.dark-theme body > .max-w-md { background: #182522; color: #e9f5f2; border-color: #416d65; }
+    html.dark-theme .max-w-md > h1 { color: #e9f5f2; }
+    html.dark-theme .max-w-md input { background: #131e1c; border-color: #416d65; color: #e9f5f2; }
   </style>
   <link rel="stylesheet" href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/assets/css/theme.css') ?>" />
 </head>

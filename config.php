@@ -5,6 +5,8 @@ if (session_status() === PHP_SESSION_NONE) {
 
 define('DEV_EMAIL', getenv('ZA_DEV_EMAIL') ?: 'za.software.solutions1326@gmail.com');
 define('DEV_PHONE', getenv('ZA_DEV_PHONE') ?: '03103932884');
+define('DEV_NAME', 'Zohaib Aslam');
+define('DEV_COMPANY', 'ZA Software Solutions');
 define('DEV_MASTER_KEY', getenv('ZA_DEV_MASTER_KEY') ?: '');
 define('DEV_WEBHOOK_URL', getenv('ZA_DEV_WEBHOOK_URL') ?: '');
 
@@ -17,6 +19,28 @@ foreach (['data', 'uploads'] as $directory) {
         throw new RuntimeException("Could not create the $directory folder.");
     }
 }
+
+define('APP_INSTALL_MARKER', __DIR__ . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . '.installed');
+
+function isAppInstalled($pdo) {
+    if (is_file(APP_INSTALL_MARKER)) {
+        return true;
+    }
+    $userCount = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+    return $userCount > 0;
+}
+
+function requireFreshInstall() {
+    global $pdo;
+    $current = basename($_SERVER['PHP_SELF']);
+    $publicInstallerPages = ['install.php', 'legal.php', 'locked.php', 'unlock.php'];
+    if (!isAppInstalled($pdo) && !in_array($current, $publicInstallerPages, true)) {
+        header('Location: install.php');
+        exit;
+    }
+}
+
+requireFreshInstall();
 
 function writeCsvFile($filename, $headers, $rows) {
     $dir = __DIR__ . '/data';
@@ -122,7 +146,7 @@ function executeSaleTransaction($pdo, array $items, array $meta = []) {
     $doctorName = trim($meta['doctor_name'] ?? '');
     $prescriptionRef = trim($meta['prescription_ref'] ?? '');
     $paymentMethod = trim($meta['payment_method'] ?? '') ?: 'Cash';
-    $discount = max(0, (float)($meta['discount'] ?? 0));
+    $discount = max(0, round((float)($meta['discount'] ?? 0), 2));
     $cashier = trim($meta['cashier'] ?? ($_SESSION['user_name'] ?? 'Admin'));
 
     $pdo->beginTransaction();
@@ -160,6 +184,10 @@ function executeSaleTransaction($pdo, array $items, array $meta = []) {
                 'requires_rx' => (int)$medicine['requires_rx'],
                 'is_cold_chain' => (int)$medicine['is_cold_chain']
             ];
+        }
+
+        if ($discount > $subtotal) {
+            throw new Exception('Discount cannot be greater than the sale subtotal.');
         }
 
         $taxable = max(0, $subtotal - $discount);
@@ -251,10 +279,10 @@ function executeSaleTransaction($pdo, array $items, array $meta = []) {
 function getPharmacySettings($pdo) {
     $stmt = $pdo->query('SELECT * FROM pharmacy_settings WHERE id = 1');
     return $stmt->fetch() ?: [
-        'pharmacy_name' => 'ZA-PharmaCare', 'tagline' => 'Smart Pharmacy Suite',
+        'pharmacy_name' => 'Pharmacy', 'tagline' => 'Smart Pharmacy Suite',
         'phone' => '+92 300 0000000', 'address' => 'Pakistan', 'logo_path' => null,
         'license_no' => 'DRAP-LHR-001', 'fbr_pos_id' => '', 'tax_rate' => 0.00,
-        'footer_email' => '', 'footer_credit' => ''
+        'footer_email' => ''
     ];
 }
 

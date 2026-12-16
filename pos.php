@@ -25,6 +25,63 @@ foreach ($medicines as $m) {
 include 'includes/layout_top.php';
 ?>
 
+<style>
+  #thermalReceipt { display: none; }
+  @page { size: 80mm auto; margin: 4mm; }
+  @media print {
+    body.pos-print-mode {
+      width: 80mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+      color: #000 !important;
+    }
+    body.pos-print-mode * { visibility: hidden !important; }
+    body.pos-print-mode #thermalReceipt,
+    body.pos-print-mode #thermalReceipt * { visibility: visible !important; }
+    body.pos-print-mode #thermalReceipt {
+      display: block !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 72mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+      color: #000 !important;
+      font: 10pt/1.35 "Courier New", monospace !important;
+    }
+    body.pos-print-mode #thermalReceipt * {
+      box-shadow: none !important;
+      color: #000 !important;
+      font-family: "Courier New", monospace !important;
+    }
+    .thermal-header { text-align: center; }
+    .thermal-pharmacy-name { font-size: 12pt; font-weight: 700; }
+    .thermal-divider { border: 0; border-top: 1px dashed #000; margin: 3mm 0; }
+    .thermal-total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 2mm;
+    }
+    .thermal-total-row span:first-child { flex: 1; }
+    .thermal-total-row span:last-child { text-align: right; }
+    .thermal-items-header, .thermal-item-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 9mm 19mm;
+      gap: 1mm;
+    }
+    .thermal-items-header { font-weight: 700; border-bottom: 1px dashed #000; padding-bottom: 1mm; }
+    .thermal-item-row { padding: 1mm 0; }
+    .thermal-item-name { overflow-wrap: anywhere; }
+    .thermal-item-qty, .thermal-item-amount { text-align: right; }
+    .thermal-total-grand { font-weight: 700; font-size: 11pt; }
+    .thermal-thanks { text-align: center; margin-top: 3mm; }
+  }
+</style>
+
+<div id="thermalReceipt" class="thermal-receipt" aria-hidden="true"></div>
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
   <div class="animate-fade-up lg:col-span-2 box-indigo bg-white p-6 rounded-2xl">
     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4">
@@ -53,6 +110,7 @@ include 'includes/layout_top.php';
       ?>
         <div class="pos-item border border-slate-100 rounded-xl p-3 hover:border-emerald-400 hover:shadow-md transition-all grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-slate-50/50"
              data-id="<?= (int)$m['id'] ?>"
+             data-qty="<?= (int)$m['quantity'] ?>"
              data-cat="<?= e($m['category']) ?>"
              data-search="<?= e(strtolower($m['name'] . ' ' . $m['generic_name'] . ' ' . $m['manufacturer'] . ' ' . $m['category'])) ?>">
           <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-4">
@@ -68,7 +126,7 @@ include 'includes/layout_top.php';
               <p class="text-[11px] text-slate-500 truncate"><?= e($m['generic_name']) ?> <?= $m['manufacturer'] ? '&bull; ' . e($m['manufacturer']) : '' ?></p>
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 sm:mt-0 sm:shrink-0">
-              <span class="text-[11px] text-slate-400">Stock: <b class="text-slate-600"><?= (int)$m['quantity'] ?></b></span>
+              <span class="text-[11px] text-slate-400">Stock: <b class="pos-stock-count text-slate-600"><?= (int)$m['quantity'] ?></b></span>
               <span class="text-[11px] text-slate-400">Exp: <?= e($m['expiry_date']) ?></span>
               <span class="text-sm font-extrabold text-emerald-600">Rs. <?= number_format((float)$m['selling_price'], 2) ?></span>
             </div>
@@ -97,6 +155,15 @@ include 'includes/layout_top.php';
         <span id="cartCount" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">0 Items</span>
       </div>
 
+      <div class="relative mb-3">
+        <label for="billMedicineSearch" class="sr-only">Search medicine to add to bill</label>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm" aria-hidden="true"></i>
+        <input type="search" id="billMedicineSearch" autocomplete="off" aria-controls="billMedicineResults" aria-expanded="false"
+          placeholder="Search medicine to add..."
+          class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3 py-2.5 text-sm focus:outline-emerald-500 focus:bg-white">
+        <div id="billMedicineResults" class="hidden absolute z-20 top-full left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg" role="list" aria-label="Medicine search results"></div>
+      </div>
+
       <div id="posRxBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-xl text-[11px] font-bold mb-2">
         <i class="fa-solid fa-prescription mr-1"></i> Contains DRAP Rx item(s) — verify prescription!
       </div>
@@ -108,7 +175,7 @@ include 'includes/layout_top.php';
 
     <div class="space-y-2.5 text-sm">
       <div class="flex justify-between text-slate-500"><span>Subtotal</span><span id="subTotal" class="font-bold text-slate-700">Rs. 0.00</span></div>
-      <div class="flex justify-between items-center text-slate-500"><span>Discount (PKR)</span><input type="number" id="discountInput" value="0" min="0" oninput="renderCart()" class="w-24 text-right bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-sm font-semibold"></div>
+      <div class="flex justify-between items-center text-slate-500"><label for="discountInput">Discount (PKR)</label><input type="number" id="discountInput" value="0" min="0" step="0.01" oninput="renderCart()" class="w-24 text-right bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-sm font-semibold"></div>
       <?php if ((float)($pharmacy['tax_rate'] ?? 0) > 0): ?>
         <div class="flex justify-between text-slate-500 text-xs"><span>Tax (<?= (float)$pharmacy['tax_rate'] ?>%)</span><span id="taxTotal" class="font-bold">Rs. 0.00</span></div>
       <?php endif; ?>
@@ -169,11 +236,15 @@ include 'includes/layout_top.php';
 
 <!-- Detailed Printable Receipt Modal -->
 <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-scale-in">
+  <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-scale-in">
+    <button type="button" onclick="closeReceiptModal()" aria-label="Close receipt and start a new sale"
+      class="absolute top-3 right-3 z-10 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 no-print">
+      <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+    </button>
     <div id="receiptBody" class="text-sm space-y-2"></div>
     <div class="flex gap-2 mt-5 no-print">
-      <button onclick="window.print()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold"><i class="fa-solid fa-print mr-1"></i> Print Receipt</button>
-      <button onclick="location.reload()" class="flex-1 bg-slate-200 hover:bg-slate-300 py-2.5 rounded-xl font-bold">New Sale</button>
+      <button onclick="printPosReceipt()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold"><i class="fa-solid fa-print mr-1"></i> Print Receipt</button>
+      <button onclick="closeReceiptModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 py-2.5 rounded-xl font-bold">New Sale</button>
     </div>
   </div>
 </div>
@@ -188,8 +259,22 @@ const PHARMACY = {
   taxRate: <?= (float)($pharmacy['tax_rate'] ?? 0) ?>,
   logo: <?= json_encode(!empty($pharmacy['logo_path']) && file_exists($pharmacy['logo_path']) ? $pharmacy['logo_path'] : '') ?>
 };
+const POS_MEDICINES = <?= json_encode(array_map(static function ($m) {
+    return [
+        'id' => (int)$m['id'],
+        'name' => (string)$m['name'],
+        'generic_name' => (string)($m['generic_name'] ?? ''),
+        'manufacturer' => (string)($m['manufacturer'] ?? ''),
+        'category' => (string)($m['category'] ?? ''),
+        'price' => (float)$m['selling_price'],
+        'qty' => (int)$m['quantity'],
+        'rx' => (int)$m['requires_rx'],
+        'cold' => (int)$m['is_cold_chain']
+    ];
+}, $medicines), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const POS_GENERICS = <?= json_encode($byGeneric) ?>;
 let cart = [], activeCat = 'all';
+let billSearchMatches = [];
 
 function pickCustomer() {
   const sel = document.getElementById('custSelect');
@@ -217,10 +302,83 @@ function filterPos() {
   const q = input.value.trim().toLowerCase();
   const items = document.querySelectorAll('.pos-item');
   items.forEach(el => {
-    el.style.display = (el.dataset.search.includes(q) && (activeCat === 'all' || el.dataset.cat === activeCat)) ? 'flex' : 'none';
+    el.style.display = (parseInt(el.dataset.qty, 10) > 0 && el.dataset.search.includes(q) && (activeCat === 'all' || el.dataset.cat === activeCat)) ? 'flex' : 'none';
   });
 }
+function searchBillMedicines() {
+  const input = document.getElementById('billMedicineSearch');
+  const results = document.getElementById('billMedicineResults');
+  const query = input.value.trim().toLowerCase();
+  results.replaceChildren();
+  billSearchMatches = query ? POS_MEDICINES.filter(m => m.qty > 0 &&
+    `${m.name} ${m.generic_name} ${m.manufacturer} ${m.category}`.toLowerCase().includes(query)
+  ).slice(0, 8) : [];
+
+  if (!query) {
+    results.classList.add('hidden');
+    input.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  if (billSearchMatches.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'px-3 py-3 text-xs text-slate-500';
+    empty.textContent = 'No matching in-stock medicines.';
+    results.appendChild(empty);
+  } else {
+    billSearchMatches.forEach(medicine => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 last:border-b-0';
+      row.setAttribute('role', 'listitem');
+
+      const details = document.createElement('div');
+      details.className = 'min-w-0';
+      const name = document.createElement('p');
+      name.className = 'truncate text-xs font-bold text-slate-800';
+      name.textContent = medicine.name;
+      const meta = document.createElement('p');
+      meta.className = 'truncate text-[11px] text-slate-500';
+      meta.textContent = `${medicine.generic_name || medicine.category} | Stock: ${medicine.qty} | Rs. ${medicine.price.toFixed(2)}`;
+      details.append(name, meta);
+
+      const addButton = document.createElement('button');
+      addButton.type = 'button';
+      addButton.className = 'shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700';
+      addButton.textContent = 'Add';
+      addButton.addEventListener('click', () => {
+        addToCart(medicine.id, medicine.name, medicine.price, medicine.qty, medicine.rx, medicine.cold);
+        document.getElementById('billMedicineSearch').value = '';
+        searchBillMedicines();
+        input.focus();
+      });
+
+      row.append(details, addButton);
+      results.appendChild(row);
+    });
+  }
+  results.classList.remove('hidden');
+  input.setAttribute('aria-expanded', 'true');
+}
+document.getElementById('billMedicineSearch').addEventListener('input', searchBillMedicines);
+document.getElementById('billMedicineSearch').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && billSearchMatches.length > 0) {
+    event.preventDefault();
+    const medicine = billSearchMatches[0];
+    addToCart(medicine.id, medicine.name, medicine.price, medicine.qty, medicine.rx, medicine.cold);
+    event.currentTarget.value = '';
+    searchBillMedicines();
+  } else if (event.key === 'Escape') {
+    event.currentTarget.value = '';
+    searchBillMedicines();
+  }
+});
 function addToCart(id, name, price, maxStock, rx = 0, cold = 0) {
+  const medicine = POS_MEDICINES.find(item => item.id === id);
+  if (medicine) maxStock = Math.min(maxStock, medicine.qty);
+  if (maxStock < 1) {
+    Swal.fire({ icon: 'warning', title: 'Out of Stock', timer: 1300, showConfirmButton: false });
+    return;
+  }
   const item = cart.find(c => c.id === id);
   if (item) {
     if (item.qty < maxStock) item.qty++;
@@ -228,8 +386,37 @@ function addToCart(id, name, price, maxStock, rx = 0, cold = 0) {
   } else { cart.push({ id, name, price, qty: 1, maxStock, rx, cold }); }
   renderCart();
 }
+function updateMedicineStock(soldItems) {
+  soldItems.forEach(soldItem => {
+    const medicineId = parseInt(soldItem.medicine_id, 10);
+    const quantitySold = parseInt(soldItem.quantity, 10);
+    const medicine = POS_MEDICINES.find(item => item.id === medicineId);
+    if (!medicine || !Number.isFinite(quantitySold)) return;
+
+    medicine.qty = Math.max(0, medicine.qty - quantitySold);
+    Object.values(POS_GENERICS).forEach(alternatives => {
+      const alternative = alternatives.find(item => item.id === medicineId);
+      if (alternative) alternative.qty = medicine.qty;
+    });
+
+    const row = document.querySelector(`.pos-item[data-id="${medicineId}"]`);
+    if (row) {
+      row.dataset.qty = String(medicine.qty);
+      row.querySelector('.pos-stock-count').textContent = String(medicine.qty);
+      if (medicine.qty === 0) row.style.display = 'none';
+    }
+  });
+}
+function removeFromCart(index) {
+  cart.splice(index, 1);
+  renderCart();
+}
 function showPosSubs(currId, genKey, currName) {
-  const alts = (POS_GENERICS[genKey] || []).filter(a => a.id !== currId);
+  const alts = (POS_GENERICS[genKey] || []).filter(a => a.id !== currId && a.qty > 0);
+  if (alts.length === 0) {
+    Swal.fire({ icon: 'info', title: 'No In-Stock Alternatives', timer: 1300, showConfirmButton: false });
+    return;
+  }
   document.getElementById('posSubTitle').textContent = 'Same active salt as ' + currName;
   document.getElementById('posSubList').innerHTML = alts.map(a => `
     <div class="p-3 rounded-xl bg-slate-50 border flex justify-between items-center">
@@ -251,6 +438,23 @@ function toggleUdharBox() {
   document.getElementById('udharBox').classList.toggle('hidden', !isUdhar);
   renderCart();
 }
+function closeReceiptModal() {
+  document.getElementById('receiptModal').classList.add('hidden');
+  cart = [];
+  document.getElementById('discountInput').value = '0';
+  document.getElementById('payMethod').value = 'Cash';
+  document.getElementById('paidNowInput').value = '0';
+  document.getElementById('custSelect').value = '';
+  document.getElementById('custName').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('doctorName').value = '';
+  pickCustomer();
+  toggleUdharBox();
+
+  const checkoutButton = document.getElementById('checkoutBtn');
+  checkoutButton.disabled = false;
+  checkoutButton.innerHTML = '<i class="fa-solid fa-check-double mr-1"></i> Complete Sale &amp; Print';
+}
 function renderCart() {
   const list = document.getElementById('cartList');
   document.getElementById('cartCount').textContent = cart.reduce((s, i) => s + i.qty, 0) + ' Items';
@@ -264,11 +468,19 @@ function renderCart() {
         <span class="font-bold w-5 text-center text-xs">${item.qty}</span>
         <button onclick="updateQty(${i}, 1)" class="w-6 h-6 rounded-lg bg-white border font-bold text-slate-600">+</button>
         <span class="font-extrabold text-emerald-700 ml-1 w-16 text-right text-xs">Rs. ${(item.price * item.qty).toFixed(0)}</span>
+        <button type="button" onclick="removeFromCart(${i})" aria-label="Remove medicine from bill" title="Remove medicine"
+          class="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
       </div>
     </div>`).join('') : `<p class="text-slate-400 text-center py-6">Cart is empty. Select medicines.</p>`;
 
   const sub = cart.reduce((s, i) => s + (i.price * i.qty), 0);
-  const disc = Math.max(0, parseFloat(document.getElementById('discountInput').value) || 0);
+  const discountInput = document.getElementById('discountInput');
+  discountInput.max = sub.toFixed(2);
+  const enteredDiscount = Math.max(0, parseFloat(discountInput.value) || 0);
+  const disc = Math.min(enteredDiscount, sub);
+  if (enteredDiscount > sub) discountInput.value = sub.toFixed(2);
   const taxable = Math.max(0, sub - disc);
   const tax = taxable * (PHARMACY.taxRate / 100);
   document.getElementById('subTotal').textContent = 'Rs. ' + sub.toFixed(2);
@@ -282,6 +494,57 @@ function renderCart() {
     const paidNow = Math.min(totalPayable, Math.max(0, parseFloat(paidNowEl.value) || 0));
     udharDueEl.textContent = 'Rs. ' + Math.max(0, totalPayable - paidNow).toFixed(2);
   }
+}
+
+function escapeReceiptValue(value) {
+  const element = document.createElement('span');
+  element.textContent = value === null || typeof value === 'undefined' ? '' : String(value);
+  return element.innerHTML;
+}
+function formatReceiptAmount(value) {
+  const amount = Number(value);
+  return (Number.isFinite(amount) ? amount : 0).toFixed(2);
+}
+function buildThermalReceipt(sale) {
+  const items = sale.items.map(item => `
+    <div class="thermal-item-row">
+      <span class="thermal-item-name">${escapeReceiptValue(item.medicine_name)}</span>
+      <span class="thermal-item-qty">${escapeReceiptValue(item.quantity)}</span>
+      <span class="thermal-item-amount">${formatReceiptAmount(item.total_price)}</span>
+    </div>`).join('');
+  const hasDiscount = Number(sale.discount) > 0;
+  const hasTax = Number(sale.tax_amount) > 0;
+  const isUdhar = Number(sale.udhar_amount) > 0;
+  const paymentLabel = isUdhar ? 'Paid Now' : `Paid (${escapeReceiptValue(sale.payment_method)})`;
+
+  document.getElementById('thermalReceipt').innerHTML = `
+    <div class="thermal-header">
+      <div class="thermal-pharmacy-name">${escapeReceiptValue(PHARMACY.name)}</div>
+      ${PHARMACY.address ? `<div>${escapeReceiptValue(PHARMACY.address)}</div>` : ''}
+      ${PHARMACY.phone ? `<div>Tel: ${escapeReceiptValue(PHARMACY.phone)}</div>` : ''}
+    </div>
+    <hr class="thermal-divider">
+    <div>Inv #: <b>${escapeReceiptValue(sale.invoice_no)}</b></div>
+    <div>Date: ${escapeReceiptValue(sale.date)}</div>
+    <div>Customer: ${escapeReceiptValue(sale.customer_name)}</div>
+    <div>Cashier: ${escapeReceiptValue(sale.cashier)}</div>
+    <hr class="thermal-divider">
+    <div class="thermal-items-header"><span>Item</span><span class="thermal-item-qty">Qty</span><span class="thermal-item-amount">Amt</span></div>
+    ${items}
+    <hr class="thermal-divider">
+    <div class="thermal-total-row"><span>Subtotal</span><span>Rs. ${formatReceiptAmount(sale.subtotal)}</span></div>
+    ${hasDiscount ? `<div class="thermal-total-row"><span>Discount</span><span>- Rs. ${formatReceiptAmount(sale.discount)}</span></div>` : ''}
+    ${hasTax ? `<div class="thermal-total-row"><span>Tax</span><span>Rs. ${formatReceiptAmount(sale.tax_amount)}</span></div>` : ''}
+    <div class="thermal-total-row thermal-total-grand"><span>Grand Total</span><span>Rs. ${formatReceiptAmount(sale.total_amount)}</span></div>
+    <div class="thermal-total-row"><span>${paymentLabel}</span><span>Rs. ${formatReceiptAmount(sale.paid_amount)}</span></div>
+    ${isUdhar ? `<div class="thermal-total-row"><span>Udhar Due</span><span>Rs. ${formatReceiptAmount(sale.udhar_amount)}</span></div>` : ''}
+    <hr class="thermal-divider">
+    <div class="thermal-thanks">Thank you for shopping with us!</div>`;
+}
+function printPosReceipt() {
+  document.body.classList.add('pos-print-mode');
+  window.addEventListener('afterprint', () => document.body.classList.remove('pos-print-mode'), { once: true });
+  window.print();
 }
 
 async function processCheckout() {
@@ -317,6 +580,8 @@ async function processCheckout() {
     }
     Swal.fire({ icon: 'success', title: 'Sale Completed & Saved to Excel!', timer: 1200, showConfirmButton: false });
     const sale = data.sale;
+    updateMedicineStock(sale.items);
+    buildThermalReceipt(sale);
     const totalQty = sale.items.reduce((s, i) => s + parseInt(i.quantity), 0);
     const hasCold = sale.items.some(i => parseInt(i.is_cold_chain) === 1);
     const logoHtml = PHARMACY.logo ? `<img src="${PHARMACY.logo}" class="w-12 h-12 mx-auto rounded-xl object-cover mb-1 border">` : '';

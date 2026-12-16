@@ -1,6 +1,7 @@
 <?php
 require_once 'config.php';
 requireAdmin();
+$pharmacy = getPharmacySettings($pdo);
 
 if (isset($_GET['download_csv'])) {
     $allowed = ['pos', 'sales', 'inventory', 'settings', 'customers', 'purchases', 'udhar'];
@@ -48,7 +49,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'download_database') {
         throw $error;
     }
     header('Content-Type: application/zip');
-    header('Content-Disposition: attachment; filename="za_pharmacare_database_' . date('Y-m-d_H-i') . '.zip"');
+    $archivePrefix = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '_', $pharmacy['pharmacy_name']), '_'));
+    header('Content-Disposition: attachment; filename="' . ($archivePrefix ?: 'pharmacy') . '_database_' . date('Y-m-d_H-i') . '.zip"');
     header('Content-Length: ' . filesize($temporaryPath));
     readfile($temporaryPath);
     unlink($temporaryPath);
@@ -68,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $archive = new ZipArchive();
             $opened = $archive->open($upload['tmp_name']);
             if ($opened !== true) {
-                $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Upload a valid ZA-PharmaCare CSV database ZIP backup.'];
+                $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Upload a valid pharmacy CSV database ZIP backup.'];
             } else {
                 try {
                     $contents = [];

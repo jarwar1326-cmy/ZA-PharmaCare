@@ -63,18 +63,17 @@ include 'includes/layout_top.php';
     <form method="POST" class="space-y-4">
       <div>
         <label for="restockMedicine" class="block text-xs font-bold text-slate-500 mb-1">Medicine *</label>
-        <select id="restockMedicine" name="medicine_id" required onchange="updateRestockMedicine()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-          <option value="">Select a medicine</option>
-          <?php foreach ($medicines as $medicine): ?>
-            <option value="<?= (int)$medicine['id'] ?>"
-              data-stock="<?= (int)$medicine['quantity'] ?>"
-              data-batch="<?= e($medicine['batch_no']) ?>"
-              data-manufacturing="<?= e($medicine['manufacturing_date'] ?? '') ?>"
-              data-expiry="<?= e($medicine['expiry_date']) ?>">
-              <?= e($medicine['name']) ?><?= $medicine['generic_name'] ? ' · ' . e($medicine['generic_name']) : '' ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 pointer-events-none"></i>
+          <input id="restockMedicineSearch" type="text" autocomplete="off" placeholder="Search medicine name or formula..."
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5"
+            aria-controls="restockMedicineResults" aria-expanded="false">
+          <input type="hidden" id="restockMedicine" name="medicine_id" required>
+          <button type="button" id="restockSearchClear" onclick="clearRestockMedicine()" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-700" title="Clear selection">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div id="restockMedicineResults" class="hidden absolute z-40 mt-1 w-full max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"></div>
+        </div>
       </div>
 
       <div class="bg-purple-50 border border-purple-100 rounded-xl px-4 py-3 text-sm text-purple-900">
@@ -119,12 +118,88 @@ include 'includes/layout_top.php';
 
 <script>
 function updateRestockMedicine() {
-  const option = document.getElementById('restockMedicine').selectedOptions[0];
-  document.getElementById('currentStock').textContent = option.value ? option.dataset.stock : '—';
-  document.getElementById('batchNo').value = option.value ? option.dataset.batch : '';
-  document.getElementById('manufacturingDate').value = option.value ? option.dataset.manufacturing : '';
-  document.getElementById('expiryDate').value = option.value ? option.dataset.expiry : '';
+  const hidden = document.getElementById('restockMedicine');
+  const option = restockMedicines.find(medicine => String(medicine.id) === hidden.value);
+  document.getElementById('currentStock').textContent = option ? option.stock : '—';
+  document.getElementById('batchNo').value = option ? option.batch : '';
+  document.getElementById('manufacturingDate').value = option ? option.manufacturing : '';
+  document.getElementById('expiryDate').value = option ? option.expiry : '';
 }
+
+const restockMedicines = [
+  <?php foreach ($medicines as $medicine): ?>
+  {id: <?= (int)$medicine['id'] ?>, name: <?= json_encode($medicine['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, generic: <?= json_encode($medicine['generic_name'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, stock: <?= (int)$medicine['quantity'] ?>, batch: <?= json_encode($medicine['batch_no'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, manufacturing: <?= json_encode($medicine['manufacturing_date'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, expiry: <?= json_encode($medicine['expiry_date'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>},
+  <?php endforeach; ?>
+];
+
+const restockSearch = document.getElementById('restockMedicineSearch');
+const restockResults = document.getElementById('restockMedicineResults');
+const restockClear = document.getElementById('restockSearchClear');
+
+function renderRestockResults(query) {
+  const needle = query.trim().toLowerCase();
+  const matches = restockMedicines.filter(medicine =>
+    (medicine.name + ' ' + medicine.generic).toLowerCase().includes(needle)
+  ).slice(0, 30);
+
+  if (!needle) {
+    restockResults.classList.add('hidden');
+    restockSearch.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  if (!matches.length) {
+    restockResults.innerHTML = '<div class="p-3 text-sm text-slate-400">No matching medicine found</div>';
+  } else {
+    restockResults.innerHTML = matches.map(medicine => `
+      <button type="button" data-medicine-id="${medicine.id}" class="w-full text-left px-3.5 py-2.5 hover:bg-teal-50 border-b border-slate-100 last:border-0">
+        <span class="block font-bold text-slate-800">${escapeRestockText(medicine.name)}</span>
+        ${medicine.generic ? `<span class="block text-xs text-slate-500">${escapeRestockText(medicine.generic)} · Stock: ${medicine.stock}</span>` : `<span class="block text-xs text-slate-500">Stock: ${medicine.stock}</span>`}
+      </button>
+    `).join('');
+  }
+  restockResults.classList.remove('hidden');
+  restockSearch.setAttribute('aria-expanded', 'true');
+}
+
+function escapeRestockText(value) {
+  const element = document.createElement('span');
+  element.textContent = value;
+  return element.innerHTML;
+}
+
+function clearRestockMedicine() {
+  document.getElementById('restockMedicine').value = '';
+  restockSearch.value = '';
+  restockClear.classList.add('hidden');
+  restockSearch.setAttribute('aria-expanded', 'false');
+  restockResults.classList.add('hidden');
+  updateRestockMedicine();
+}
+
+restockSearch.addEventListener('input', () => renderRestockResults(restockSearch.value));
+restockSearch.addEventListener('focus', () => {
+  if (restockSearch.value) renderRestockResults(restockSearch.value);
+});
+restockResults.addEventListener('mousedown', event => {
+  const button = event.target.closest('[data-medicine-id]');
+  if (!button) return;
+  event.preventDefault();
+  const medicine = restockMedicines.find(item => String(item.id) === button.dataset.medicineId);
+  if (!medicine) return;
+  document.getElementById('restockMedicine').value = String(medicine.id);
+  restockSearch.value = medicine.name + (medicine.generic ? ' · ' + medicine.generic : '');
+  restockClear.classList.remove('hidden');
+  restockResults.classList.add('hidden');
+  restockSearch.setAttribute('aria-expanded', 'false');
+  updateRestockMedicine();
+});
+document.getElementById('restockSearch').closest('main').addEventListener('click', event => {
+  if (!restockResults.contains(event.target) && event.target !== restockSearch) {
+    restockResults.classList.add('hidden');
+    restockSearch.setAttribute('aria-expanded', 'false');
+  }
+});
 </script>
 
 <?php include 'includes/layout_bottom.php'; ?>

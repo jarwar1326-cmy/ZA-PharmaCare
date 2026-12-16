@@ -59,16 +59,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $amount = round(max(0, (float)($_POST['amount'] ?? 0)), 2);
         $method = trim($_POST['payment_method'] ?? 'Cash') ?: 'Cash';
         $note = trim($_POST['note'] ?? '');
+        $recordedBy = $_SESSION['user_name'] ?? 'Admin';
 
         if ($cid <= 0 || $amount <= 0) {
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Select a customer and enter a valid amount!'];
         } else {
             try {
                 $pdo->beginTransaction();
-                $cStmt = $pdo->prepare("SELECT id, name, udhar_balance FROM customers WHERE id = ?");
+                $cStmt = $pdo->prepare("SELECT id, name, phone, udhar_balance FROM customers WHERE id = ?");
                 $cStmt->execute([$cid]);
                 $cust = $cStmt->fetch();
                 if (!$cust) throw new Exception('Customer not found.');
+
+                $linkedSaleId = null;
 
                 if ($txnType === 'Payment') {
                     if ($amount > (float)$cust['udhar_balance']) {
@@ -76,17 +79,138 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     if ($amount <= 0) throw new Exception('This customer has zero outstanding debt.');
                     $pdo->prepare("UPDATE customers SET udhar_balance = MAX(0, udhar_balance - ?) WHERE id = ?")->execute([$amount, $cid]);
+
+                    // Automatically settle pending Udhar sales OR create paid sales record so it appears in Sales History
+                    $remaining = $amount;
+                    $pendingSalesStmt = $pdo->prepare("SELECT * FROM sales WHERE customer_id = ? AND udhar_amount > 0 ORDER BY id ASC");
+                    $pendingSalesStmt->execute([$cid]);
+                    foreach ($pendingSalesStmt->fetchAll() as $pSale) {
+                        if ($remaining <= 0) break;
+                        $pUdhar = (float)$pSale['udhar_amount'];
+                        if ($remaining >= $pUdhar - 0.009) {
+                            // Full settlement of pending POS Udhar invoice: promote it to paid Sales History
+                            $pdo->prepare("UPDATE sales SET paid_amount = total_amount, udhar_amount = 0, payment_method = ?, created_at = NOW() WHERE id = ?")
+                                ->execute([$method, $pSale['id']]);
+                            $linkedSaleId = (int)$pSale['id'];
+                            $remaining = round($remaining - $pUdhar, 2);
+                        } else {
+                            // Partial Vasooli: reduce pending Udhar invoice total/udhar and log received portion in Sales History
+                            $pdo->prepare("UPDATE sales SET total_amount = MAX(0, total_amount - ?), udhar_amount = MAX(0, udhar_amount - ?) WHERE id = ?")
+                                ->execute([$remaining, $remaining, $pSale['id']]);
+                            $vasInv = 'ZA-VAS-' . date('ymd') . '-' . random_int(100, 999);
+                            $pdo->prepare("INSERT INTO sales (invoice_no, customer_id, customer_name, customer_phone, subtotal, discount, tax_amount, total_amount, paid_amount, udhar_amount, payment_method, sold_by) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?, ?)")
+                                ->execute([$vasInv, $cid, $cust['name'], $cust['phone'] ?: null, $remaining, $remaining, $remaining, $method, $recordedBy]);
+                            $linkedSaleId = (int)$pdo->lastInsertId();
+                            $desc = 'Udhar Vasooli (' . ($note ?: $pSale['invoice_no']) . ')';
+                            $pdo->prepare("INSERT INTO sale_items (sale_id, medicine_id, medicine_name, quantity, unit_price, unit_cost, total_price) VALUES (?, 0, ?, 1, ?, 0, ?)")
+                                ->execute([$linkedSaleId, $desc, $remaining, $remaining]);
+                            $remaining = 0;
+                        }
+                    }
+
+                    // Any remaining Vasooli from manual/opening Udhar creates a paid invoice in Sales History
+                    if ($remaining > 0) {
+                        $vasInv = 'ZA-VAS-' . date('ymd') . '-' . random_int(100, 999);
+                        $pdo->prepare("INSERT INTO sales (invoice_no, customer_id, customer_name, customer_phone, subtotal, discount, tax_amount, total_amount, paid_amount, udhar_amount, payment_method, sold_by) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?, ?)")
+                            ->execute([$vasInv, $cid, $cust['name'], $cust['phone'] ?: null, $remaining, $remaining, $remaining, $method, $recordedBy]);
+                        $linkedSaleId = (int)$pdo->lastInsertId();
+                        $desc = 'Udhar Vasooli' . ($note ? " ($note)" : '');
+                        $pdo->prepare("INSERT INTO sale_items (sale_id, medicine_id, medicine_name, quantity, unit_price, unit_cost, total_price) VALUES (?, 0, ?, 1, ?, 0, ?)")
+                            ->execute([$linkedSaleId, $desc, $remaining, $remaining]);
+                    }
                 } else {
                     $pdo->prepare("UPDATE customers SET udhar_balance = udhar_balance + ? WHERE id = ?")->execute([$amount, $cid]);
                 }
 
-                $pdo->prepare("INSERT INTO udhar_transactions (customer_id, txn_type, amount, payment_method, note, recorded_by) VALUES (?, ?, ?, ?, ?, ?)")
-                    ->execute([$cid, $txnType, $amount, $txnType === 'Udhar' ? 'Udhar' : $method, $note ?: ($txnType === 'Payment' ? 'Udhar Vasooli' : 'Manual Udhar'), $_SESSION['user_name'] ?? 'Admin']);
+                $pdo->prepare("INSERT INTO udhar_transactions (customer_id, sale_id, txn_type, amount, payment_method, note, recorded_by) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                    ->execute([$cid, $linkedSaleId, $txnType, $amount, $txnType === 'Udhar' ? 'Udhar' : $method, $note ?: ($txnType === 'Payment' ? 'Udhar Vasooli' : 'Manual Udhar'), $recordedBy]);
+                $pdo->commit();
+
+                syncCustomersExcel($pdo);
+                syncUdharExcel($pdo);
+                if ($txnType === 'Payment') {
+                    syncSalesExcel($pdo);
+                    syncPosExcel($pdo);
+                }
+                $label = $txnType === 'Payment' ? 'Vasooli received & added to Sales History' : 'Udhar added';
+                $_SESSION['flash'] = ['type' => 'success', 'msg' => "$label: Rs. " . number_format($amount, 2) . " for {$cust['name']}!"];
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $_SESSION['flash'] = ['type' => 'error', 'msg' => $e->getMessage()];
+            }
+        }
+    } elseif ($action === 'delete_udhar_txn') {
+        $txnId = (int)($_POST['txn_id'] ?? 0);
+        if ($txnId > 0) {
+            try {
+                $pdo->beginTransaction();
+                $tStmt = $pdo->prepare("SELECT * FROM udhar_transactions WHERE id = ?");
+                $tStmt->execute([$txnId]);
+                $txn = $tStmt->fetch();
+                if (!$txn) throw new Exception('Udhar entry not found.');
+
+                $cid = (int)$txn['customer_id'];
+                $amt = (float)$txn['amount'];
+
+                if ($txn['txn_type'] === 'Udhar') {
+                    $pdo->prepare("UPDATE customers SET udhar_balance = MAX(0, udhar_balance - ?) WHERE id = ?")->execute([$amt, $cid]);
+                    if (!empty($txn['sale_id'])) {
+                        $sStmt = $pdo->prepare("SELECT id, udhar_amount FROM sales WHERE id = ?");
+                        $sStmt->execute([(int)$txn['sale_id']]);
+                        $linkedSale = $sStmt->fetch();
+                        if ($linkedSale && (float)$linkedSale['udhar_amount'] > 0) {
+                            $siStmt = $pdo->prepare("SELECT medicine_id, quantity FROM sale_items WHERE sale_id = ?");
+                            $siStmt->execute([(int)$linkedSale['id']]);
+                            foreach ($siStmt->fetchAll() as $it) {
+                                if ((int)$it['medicine_id'] > 0) {
+                                    $pdo->prepare("UPDATE medicines SET quantity = quantity + ? WHERE id = ?")->execute([(int)$it['quantity'], (int)$it['medicine_id']]);
+                                }
+                            }
+                            $pdo->prepare("DELETE FROM sales WHERE id = ?")->execute([(int)$linkedSale['id']]);
+                        }
+                    }
+                } else {
+                    $pdo->prepare("UPDATE customers SET udhar_balance = udhar_balance + ? WHERE id = ?")->execute([$amt, $cid]);
+                }
+
+                $pdo->prepare("DELETE FROM udhar_transactions WHERE id = ?")->execute([$txnId]);
                 $pdo->commit();
                 syncCustomersExcel($pdo);
                 syncUdharExcel($pdo);
-                $label = $txnType === 'Payment' ? 'Vasooli received' : 'Udhar added';
-                $_SESSION['flash'] = ['type' => 'success', 'msg' => "$label: Rs. " . number_format($amount, 2) . " for {$cust['name']}!"];
+                syncInventoryExcel($pdo);
+                syncSalesExcel($pdo);
+                $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Udhar Khata entry deleted!'];
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $_SESSION['flash'] = ['type' => 'error', 'msg' => $e->getMessage()];
+            }
+        }
+    } elseif ($action === 'clear_udhar') {
+        $cid = (int)($_POST['customer_id'] ?? 0);
+        if ($cid > 0) {
+            try {
+                $pdo->beginTransaction();
+                $pendingSalesStmt = $pdo->prepare("SELECT id FROM sales WHERE customer_id = ? AND udhar_amount > 0");
+                $pendingSalesStmt->execute([$cid]);
+                foreach ($pendingSalesStmt->fetchAll() as $ps) {
+                    $siStmt = $pdo->prepare("SELECT medicine_id, quantity FROM sale_items WHERE sale_id = ?");
+                    $siStmt->execute([(int)$ps['id']]);
+                    foreach ($siStmt->fetchAll() as $it) {
+                        if ((int)$it['medicine_id'] > 0) {
+                            $pdo->prepare("UPDATE medicines SET quantity = quantity + ? WHERE id = ?")->execute([(int)$it['quantity'], (int)$it['medicine_id']]);
+                        }
+                    }
+                    $pdo->prepare("DELETE FROM sales WHERE id = ?")->execute([(int)$ps['id']]);
+                }
+                $pdo->prepare("DELETE FROM udhar_transactions WHERE customer_id = ?")->execute([$cid]);
+                $pdo->prepare("UPDATE customers SET udhar_balance = 0 WHERE id = ?")->execute([$cid]);
+                $pdo->commit();
+
+                syncCustomersExcel($pdo);
+                syncUdharExcel($pdo);
+                syncInventoryExcel($pdo);
+                syncSalesExcel($pdo);
+                $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Customer Udhar deleted & cleared!'];
             } catch (Exception $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
                 $_SESSION['flash'] = ['type' => 'error', 'msg' => $e->getMessage()];
@@ -106,7 +230,7 @@ $customers = $pdo->query("SELECT * FROM customers ORDER BY name COLLATE NOCASE A
 $totalUdhar = (float)$pdo->query("SELECT COALESCE(SUM(udhar_balance), 0) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $udharCount = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $refillDueCount = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE next_refill_date IS NOT NULL AND next_refill_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)")->fetchColumn();
-$recentUdharTxns = $pdo->query("SELECT u.*, c.name AS customer_name, c.phone AS customer_phone FROM udhar_transactions u JOIN customers c ON c.id = u.customer_id ORDER BY u.id DESC LIMIT 12")->fetchAll();
+$recentUdharTxns = $pdo->query("SELECT u.*, c.name AS customer_name, c.phone AS customer_phone FROM udhar_transactions u JOIN customers c ON c.id = u.customer_id ORDER BY u.id DESC LIMIT 15")->fetchAll();
 $pharmacy = getPharmacySettings($pdo);
 
 include 'includes/layout_top.php';
@@ -119,7 +243,7 @@ include 'includes/layout_top.php';
   <p class="text-sm font-bold mt-2">Customer Management &amp; Outstanding Udhar Report &bull; <?= date('l, d M Y') ?></p>
 </div>
 
-<!-- Top Banner Card (Matching Reference Image 1) -->
+<!-- Top Banner Card -->
 <div class="no-print animate-fade-up bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-5 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
   <div>
     <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Customer Management</h1>
@@ -134,7 +258,7 @@ include 'includes/layout_top.php';
   </div>
 </div>
 
-<!-- 2 Side-by-Side KPI Cards (Amber & Red Outlined, Matching Reference Image 1) -->
+<!-- 2 Side-by-Side KPI Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
   <div class="animate-fade-up box-hover bg-white rounded-2xl p-6 flex justify-between items-center" style="border: 1.5px solid #f59e0b; box-shadow: 0 8px 22px -8px rgba(245, 158, 11, 0.22);">
     <div>
@@ -159,7 +283,7 @@ include 'includes/layout_top.php';
   </div>
 </div>
 
-<!-- Search, Sort & Action Buttons Row (Matching Reference Image 1) -->
+<!-- Search, Sort & Action Buttons Row -->
 <div class="no-print animate-fade-up delay-1 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 mb-5">
   <div class="relative flex-1 max-w-md">
     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
@@ -177,23 +301,23 @@ include 'includes/layout_top.php';
       <option value="newest">Newest First</option>
     </select>
 
-    <button type="button" onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-blue-700 shadow">
+    <button type="button" onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-blue-700 shadow">
       <i class="fa-solid fa-print mr-1.5"></i> Print / Save PDF
     </button>
-    <button type="button" onclick="openUdharModal(null, 'Udhar')" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-rose-700 shadow">
+    <button type="button" onclick="openUdharModal(null, 'Udhar')" class="bg-rose-700 hover:bg-rose-800 text-white hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-rose-800 shadow">
       <i class="fa-solid fa-hand-holding-dollar mr-1"></i> Add Udhar
     </button>
-    <button type="button" onclick="openCustModal('add')" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-amber-700 shadow">
+    <button type="button" onclick="openCustModal('add')" class="bg-amber-800 hover:bg-amber-900 text-white hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-amber-900 shadow">
       <i class="fa-solid fa-user-plus mr-1.5"></i> Add Customer
     </button>
   </div>
 </div>
 
-<!-- Customer Table with Burnt-Orange/Amber Header (Matching Reference Image 1) -->
+<!-- Customer Table -->
 <div class="animate-fade-up delay-2 bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden mb-6">
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm" id="customerTable">
-      <thead style="background: linear-gradient(90deg, #d97706, #c26a00);" class="text-white uppercase text-[11px] font-extrabold tracking-wider">
+      <thead style="background: linear-gradient(90deg, #92400e, #78350f);" class="text-white uppercase text-[11px] font-extrabold tracking-wider">
         <tr>
           <th class="px-4 py-3.5 w-16">SR #</th>
           <th class="px-4 py-3.5">CUSTOMER NAME</th>
@@ -250,17 +374,24 @@ include 'includes/layout_top.php';
           <td class="px-4 py-3.5 text-center whitespace-nowrap space-x-1 no-print">
             <?php if ($udhar > 0): ?>
               <button onclick='openUdharModal(<?= (int)$c["id"] ?>, "Payment", <?= json_encode($c["name"]) ?>, <?= $udhar ?>)'
-                class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Receive Vasooli">
+                class="bg-emerald-600 hover:bg-emerald-700 text-white hover:text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Receive Vasooli (Moves to Sales History)">
                 <i class="fa-solid fa-money-bill-wave mr-1"></i> Vasooli
               </button>
+              <form method="POST" class="inline" onsubmit="return confirm('Delete all Udhar balance and pending Udhar bills for <?= e($c['name']) ?>?')">
+                <input type="hidden" name="action" value="clear_udhar">
+                <input type="hidden" name="customer_id" value="<?= (int)$c['id'] ?>">
+                <button type="submit" class="bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Delete Udhar">
+                  <i class="fa-solid fa-eraser mr-1"></i> Del Udhar
+                </button>
+              </form>
             <?php endif; ?>
-            <button onclick='viewKhata(<?= (int)$c["id"] ?>)' class="bg-indigo-50 text-indigo-700 border border-indigo-300 px-2.5 py-1.5 rounded-xl text-xs font-bold" title="View Khata Ledger">
+            <button onclick='viewKhata(<?= (int)$c["id"] ?>)' class="bg-indigo-50 text-indigo-700 border border-indigo-300 hover:bg-indigo-600 hover:text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="View Khata Ledger">
               <i class="fa-solid fa-book mr-1"></i> Khata
             </button>
-            <button onclick='openCustModal("edit", <?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-blue-600 bg-blue-50 border border-blue-200 p-2 rounded-xl" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+            <button onclick='openCustModal("edit", <?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-blue-600 bg-blue-50 border border-blue-200 hover:bg-blue-600 hover:text-white p-2 rounded-xl" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
             <form method="POST" class="inline" onsubmit="return confirm('Delete this customer and all their Khata history?')">
               <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
-              <button type="submit" class="text-rose-600 bg-rose-50 border border-rose-200 p-2 rounded-xl" title="Delete"><i class="fa-solid fa-trash"></i></button>
+              <button type="submit" class="text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white p-2 rounded-xl" title="Delete Customer"><i class="fa-solid fa-trash"></i></button>
             </form>
           </td>
         </tr>
@@ -273,15 +404,15 @@ include 'includes/layout_top.php';
   </div>
 </div>
 
-<!-- Recent Udhar & Vasooli Activity -->
+<!-- Recent Udhar & Vasooli Activity (With Delete Button) -->
 <div class="no-print animate-fade-up delay-3 box-purple bg-white rounded-2xl overflow-hidden">
   <div class="p-4 border-b border-slate-200 flex justify-between items-center">
     <h3 class="font-extrabold text-slate-800 text-base"><i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1.5"></i> Recent Udhar &amp; Vasooli Activity</h3>
-    <span class="text-xs text-slate-500">Last 12 Khata entries (<?= $refillDueCount ?> refills due)</span>
+    <span class="text-xs text-slate-500">Last 15 Khata entries (<?= $refillDueCount ?> refills due)</span>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">
-      <thead class="bg-slate-100/80 text-slate-500 uppercase"><tr><th class="p-3">Customer</th><th class="p-3">Type</th><th class="p-3">Amount</th><th class="p-3">Method</th><th class="p-3">Note</th><th class="p-3">Date</th></tr></thead>
+      <thead class="bg-slate-100/80 text-slate-500 uppercase"><tr><th class="p-3">Customer</th><th class="p-3">Type</th><th class="p-3">Amount</th><th class="p-3">Method</th><th class="p-3">Note</th><th class="p-3">Date</th><th class="p-3 text-center">Delete</th></tr></thead>
       <tbody class="divide-y divide-slate-100">
         <?php foreach ($recentUdharTxns as $t): ?>
           <tr>
@@ -291,13 +422,27 @@ include 'includes/layout_top.php';
             <td class="p-3"><?= e($t['payment_method']) ?></td>
             <td class="p-3 text-slate-500"><?= e($t['note'] ?: '-') ?></td>
             <td class="p-3 text-slate-400"><?= date('d M Y, h:i A', strtotime($t['created_at'])) ?></td>
+            <td class="p-3 text-center">
+              <form method="POST" class="inline" onsubmit="return confirm('Delete this Udhar transaction entry?')">
+                <input type="hidden" name="action" value="delete_udhar_txn">
+                <input type="hidden" name="txn_id" value="<?= (int)$t['id'] ?>">
+                <button type="submit" class="text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white px-2.5 py-1 rounded-lg font-bold" title="Delete Entry">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </td>
           </tr>
         <?php endforeach; ?>
-        <?php if (empty($recentUdharTxns)): ?><tr><td colspan="6" class="p-5 text-center text-slate-400">No Udhar or Vasooli entries recorded yet.</td></tr><?php endif; ?>
+        <?php if (empty($recentUdharTxns)): ?><tr><td colspan="7" class="p-5 text-center text-slate-400">No Udhar or Vasooli entries recorded yet.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>
 </div>
+
+<form id="deleteTxnForm" method="POST" class="hidden">
+  <input type="hidden" name="action" value="delete_udhar_txn">
+  <input type="hidden" name="txn_id" id="delTxnId">
+</form>
 
 <!-- Add/Edit Customer Modal -->
 <div id="custModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
@@ -454,6 +599,11 @@ function openUdharModal(custId, type, name = '', due = '') {
   document.getElementById('udharModal').classList.remove('hidden');
 }
 
+function deleteTxn(txnId) {
+  Swal.fire({ title: 'Delete Udhar Entry?', text: 'Customer Udhar balance will be updated accordingly.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Yes, Delete' })
+    .then(res => { if (res.isConfirmed) { document.getElementById('delTxnId').value = txnId; document.getElementById('deleteTxnForm').requestSubmit(); } });
+}
+
 async function viewKhata(cid) {
   const res = await fetch('customers.php?ajax_ledger=' + cid);
   const data = await res.json();
@@ -469,15 +619,18 @@ async function viewKhata(cid) {
   document.getElementById('kSummary').innerHTML = `<div><span class="text-slate-600 font-semibold">Pending Debt:</span> <b class="text-rose-700 text-base">Rs. ${bal.toFixed(2)}</b></div>${waBtn}`;
   document.getElementById('kList').innerHTML = data.transactions.length
     ? data.transactions.map(t => `
-      <div class="p-3 rounded-xl border ${t.txn_type === 'Payment' ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} flex justify-between items-center">
-        <div>
+      <div class="p-3 rounded-xl border ${t.txn_type === 'Payment' ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} flex justify-between items-center gap-2">
+        <div class="min-w-0 flex-1">
           <p class="font-bold">${t.txn_type === 'Payment' ? 'Vasooli Received' : 'Udhar Added'} (${t.payment_method})</p>
           <p class="text-slate-500">${t.note || '-'} &bull; By ${t.recorded_by}</p>
         </div>
-        <div class="text-right">
+        <div class="text-right shrink-0">
           <p class="font-extrabold ${t.txn_type === 'Payment' ? 'text-emerald-700' : 'text-rose-700'}">${t.txn_type === 'Payment' ? '-' : '+'} Rs. ${parseFloat(t.amount).toFixed(2)}</p>
           <p class="text-[10px] text-slate-400">${t.created_at}</p>
         </div>
+        <button type="button" onclick="deleteTxn(${t.id})" class="px-2 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-600 hover:bg-rose-600 hover:text-white" title="Delete Entry">
+          <i class="fa-solid fa-trash"></i>
+        </button>
       </div>`).join('')
     : '<p class="text-center text-slate-400 py-6">No Udhar transactions for this customer.</p>';
   document.getElementById('khataModal').classList.remove('hidden');
