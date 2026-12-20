@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: restock.php'); exit;
 }
 
-$medicines = $pdo->query("SELECT id, name, generic_name, batch_no, manufacturing_date, expiry_date, quantity FROM medicines ORDER BY name ASC")->fetchAll();
+$medicines = $pdo->query("SELECT id, name, generic_name, strength, batch_no, manufacturing_date, expiry_date, quantity FROM medicines ORDER BY name ASC, strength ASC")->fetchAll();
 include 'includes/layout_top.php';
 ?>
 
@@ -128,7 +128,7 @@ function updateRestockMedicine() {
 
 const restockMedicines = [
   <?php foreach ($medicines as $medicine): ?>
-  {id: <?= (int)$medicine['id'] ?>, name: <?= json_encode($medicine['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, generic: <?= json_encode($medicine['generic_name'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, stock: <?= (int)$medicine['quantity'] ?>, batch: <?= json_encode($medicine['batch_no'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, manufacturing: <?= json_encode($medicine['manufacturing_date'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, expiry: <?= json_encode($medicine['expiry_date'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>},
+  {id: <?= (int)$medicine['id'] ?>, name: <?= json_encode($medicine['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, generic: <?= json_encode($medicine['generic_name'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, strength: <?= json_encode($medicine['strength'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, stock: <?= (int)$medicine['quantity'] ?>, batch: <?= json_encode($medicine['batch_no'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, manufacturing: <?= json_encode($medicine['manufacturing_date'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, expiry: <?= json_encode($medicine['expiry_date'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>},
   <?php endforeach; ?>
 ];
 
@@ -139,7 +139,7 @@ const restockClear = document.getElementById('restockSearchClear');
 function renderRestockResults(query) {
   const needle = query.trim().toLowerCase();
   const matches = restockMedicines.filter(medicine =>
-    (medicine.name + ' ' + medicine.generic).toLowerCase().includes(needle)
+    (medicine.name + ' ' + medicine.generic + ' ' + medicine.strength).toLowerCase().includes(needle)
   ).slice(0, 30);
 
   if (!needle) {
@@ -154,7 +154,7 @@ function renderRestockResults(query) {
     restockResults.innerHTML = matches.map(medicine => `
       <button type="button" data-medicine-id="${medicine.id}" class="w-full text-left px-3.5 py-2.5 hover:bg-teal-50 border-b border-slate-100 last:border-0">
         <span class="block font-bold text-slate-800">${escapeRestockText(medicine.name)}</span>
-        ${medicine.generic ? `<span class="block text-xs text-slate-500">${escapeRestockText(medicine.generic)} · Stock: ${medicine.stock}</span>` : `<span class="block text-xs text-slate-500">Stock: ${medicine.stock}</span>`}
+        <span class="block text-xs text-slate-500">${[medicine.generic, medicine.strength].filter(Boolean).map(escapeRestockText).join(' · ') || 'No formula'} · Stock: ${medicine.stock}</span>
       </button>
     `).join('');
   }
@@ -188,7 +188,7 @@ restockResults.addEventListener('mousedown', event => {
   const medicine = restockMedicines.find(item => String(item.id) === button.dataset.medicineId);
   if (!medicine) return;
   document.getElementById('restockMedicine').value = String(medicine.id);
-  restockSearch.value = medicine.name + (medicine.generic ? ' · ' + medicine.generic : '');
+  restockSearch.value = medicine.name + (medicine.strength ? ' · ' + medicine.strength : '') + (medicine.generic ? ' · ' + medicine.generic : '');
   restockClear.classList.remove('hidden');
   restockResults.classList.add('hidden');
   restockSearch.setAttribute('aria-expanded', 'false');

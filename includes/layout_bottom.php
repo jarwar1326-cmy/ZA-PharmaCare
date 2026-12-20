@@ -51,8 +51,8 @@
   <?php
   $mobileMorePages = isAdmin() || isInventoryManager();
   $mobileMoreActivePages = isAdmin()
-      ? ['restock.php', 'low_stock.php', 'sales.php', 'customers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
-      : ['restock.php', 'low_stock.php'];
+      ? ['restock.php', 'sales.php', 'low_stock.php', 'customers.php', 'manufacturers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
+      : ['restock.php', 'low_stock.php', 'manufacturers.php'];
   $mobileMoreIsActive = in_array($currentPage, $mobileMoreActivePages, true);
   $mobileNavColumns = isAdmin() ? 4 : (isInventoryManager() ? 3 : 2);
   ?>
@@ -78,11 +78,20 @@
       <div id="mobileMoreMenu" class="mobile-more-menu hidden">
         <?php if (canManageInventory()): ?>
         <a href="restock.php" class="<?= $currentPage === 'restock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-boxes-stacked w-4 text-center"></i><span>Restock Inventory</span></a>
-        <a href="low_stock.php" class="<?= $currentPage === 'low_stock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-bell w-4 text-center"></i><span>Low / New Stock</span></a>
         <?php endif; ?>
         <?php if (isAdmin()): ?>
         <a href="sales.php" class="<?= $currentPage === 'sales.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i><span>Sales History</span></a>
+        <?php endif; ?>
+        <?php if (isAdmin() || isInventoryManager()): ?>
+        <a href="low_stock.php" class="<?= $currentPage === 'low_stock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-bell w-4 text-center"></i><span>Low / New Stock</span></a>
+        <?php endif; ?>
+        <?php if (isAdmin()): ?>
         <a href="customers.php" class="<?= $currentPage === 'customers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-users w-4 text-center"></i><span>Customers &amp; Udhar</span></a>
+        <?php endif; ?>
+        <?php if (canManageInventory()): ?>
+        <a href="manufacturers.php" class="<?= $currentPage === 'manufacturers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-industry w-4 text-center"></i><span>Manufacturers</span></a>
+        <?php endif; ?>
+        <?php if (isAdmin()): ?>
         <a href="purchases.php" class="<?= $currentPage === 'purchases.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-truck-ramp-box w-4 text-center"></i><span>Suppliers &amp; PO</span></a>
         <a href="reports.php" class="<?= $currentPage === 'reports.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-chart-line w-4 text-center"></i><span>Reports &amp; Profit</span></a>
         <a href="backup.php" class="<?= $currentPage === 'backup.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-database w-4 text-center"></i><span>Backup &amp; Excel</span></a>

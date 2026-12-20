@@ -10,6 +10,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("INSERT INTO suppliers (company_name, contact_person, phone, email, city, license_no) VALUES (?, ?, ?, ?, ?, ?)")
             ->execute([trim($_POST['company_name']), trim($_POST['contact_person']), trim($_POST['phone']), trim($_POST['email'] ?? ''), trim($_POST['city'] ?? 'Lahore'), trim($_POST['license_no'] ?? '')]);
         $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Distributor / Supplier added!'];
+    } elseif ($action === 'edit_supplier') {
+        $supplierId = filter_var($_POST['supplier_id'] ?? null, FILTER_VALIDATE_INT);
+        $companyName = trim($_POST['company_name'] ?? '');
+        if (!$supplierId || $companyName === '') {
+            $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Select a supplier and enter its company name.'];
+        } else {
+            $supplierCheck = $pdo->prepare('SELECT id FROM suppliers WHERE id = ?');
+            $supplierCheck->execute([$supplierId]);
+            if (!$supplierCheck->fetchColumn()) {
+                $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Supplier not found.'];
+            } else {
+                $pdo->prepare('UPDATE suppliers SET company_name = ?, contact_person = ?, phone = ?, email = ?, city = ?, license_no = ? WHERE id = ?')
+                    ->execute([$companyName, trim($_POST['contact_person'] ?? ''), trim($_POST['phone'] ?? ''), trim($_POST['email'] ?? ''), trim($_POST['city'] ?? ''), trim($_POST['license_no'] ?? ''), $supplierId]);
+                $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Supplier details updated.'];
+            }
+        }
     } elseif ($action === 'pay_supplier') {
         $supId = (int)$_POST['supplier_id'];
         $amt = max(0, (float)$_POST['amount']);
@@ -69,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $purchaseId = (int)$pdo->lastInsertId();
 
             $pdo->prepare("INSERT INTO purchase_items (purchase_id, medicine_id, medicine_name, batch_no, manufacturing_date, expiry_date, quantity, unit_cost, total_cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-                ->execute([$purchaseId, $medId, $med['name'], $batchNo ?: $med['batch_no'], $manufacturingDate, $expiryDate, $qty, $unitCost, $totalCost]);
+                ->execute([$purchaseId, $medId, $med['name'] . (!empty($med['strength']) ? ' (' . $med['strength'] . ')' : ''), $batchNo ?: $med['batch_no'], $manufacturingDate, $expiryDate, $qty, $unitCost, $totalCost]);
 
             $pdo->commit();
             syncInventoryExcel($pdo);
@@ -83,7 +99,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header("Location: purchases.php"); exit;
 }
 
-$suppliers = $pdo->query("SELECT * FROM suppliers ORDER BY id DESC")->fetchAll();
+$suppliers = $pdo->query("
+    SELECT s.*, COUNT(DISTINCT CASE WHEN p.entry_type = 'Purchase' THEN p.id END) AS purchase_count,
+           COALESCE(SUM(CASE WHEN p.entry_type = 'Purchase' THEN p.total_amount ELSE 0 END), 0) AS purchase_total
+    FROM suppliers s
+    LEFT JOIN purchases p ON p.supplier_id = s.id
+    GROUP BY s.id
+    ORDER BY s.id DESC
+")->fetchAll();
 $medicines = $pdo->query("SELECT * FROM medicines ORDER BY name ASC")->fetchAll();
 $nearExpiry = $pdo->query("SELECT * FROM medicines WHERE quantity > 0 AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL 60 DAY) ORDER BY expiry_date ASC")->fetchAll();
 $purchases = $pdo->query("
@@ -127,7 +150,7 @@ include 'includes/layout_top.php';
         <select name="medicine_id" id="poMed" onchange="fillMedMeta()" required class="w-full border border-slate-200 rounded-xl px-3 py-2">
           <?php foreach ($medicines as $m): ?>
             <option value="<?= (int)$m['id'] ?>" data-batch="<?= e($m['batch_no']) ?>" data-manufacturing="<?= e($m['manufacturing_date'] ?? '') ?>" data-exp="<?= e($m['expiry_date']) ?>" data-cost="<?= (float)$m['cost_price'] ?>">
-              <?= e($m['name']) ?> (Stock: <?= (int)$m['quantity'] ?> | Exp: <?= e($m['expiry_date']) ?>)
+              <?= e($m['name']) ?><?= !empty($m['strength']) ? ' (' . e($m['strength']) . ')' : '' ?> (Stock: <?= (int)$m['quantity'] ?> | Exp: <?= e($m['expiry_date']) ?>)
             </option>
           <?php endforeach; ?>
         </select>
@@ -172,7 +195,8 @@ include 'includes/layout_top.php';
         <input type="text" name="company_name" required placeholder="Company Name (e.g. M&P)" class="w-full border border-slate-200 rounded-xl px-3 py-2">
         <div class="grid grid-cols-2 gap-2">
           <input type="text" name="contact_person" placeholder="Rep Name" class="border border-slate-200 rounded-xl px-3 py-2">
-          <input type="text" name="phone" placeholder="Phone" class="border border-slate-200 rounded-xl px-3 py-2">
+          <input type="tel" name="phone" placeholder="Phone" class="border border-slate-200 rounded-xl px-3 py-2">
+          <input type="email" name="email" placeholder="Email" class="border border-slate-200 rounded-xl px-3 py-2">
           <input type="text" name="city" value="Lahore" placeholder="City" class="border border-slate-200 rounded-xl px-3 py-2">
           <input type="text" name="license_no" placeholder="DSL License #" class="border border-slate-200 rounded-xl px-3 py-2">
         </div>
@@ -198,18 +222,37 @@ include 'includes/layout_top.php';
 <!-- Suppliers Ledger & Purchase History -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
   <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-    <div class="p-4 border-b border-slate-100"><h3 class="font-extrabold text-slate-800">Suppliers Ledger</h3></div>
+    <div class="p-4 border-b border-slate-100 space-y-3">
+      <div class="flex justify-between items-center gap-2"><h3 class="font-extrabold text-slate-800">Suppliers Ledger</h3><span class="text-xs text-slate-500"><?= count($suppliers) ?> suppliers</span></div>
+      <input id="supplierSearch" oninput="filterSuppliers()" type="search" placeholder="Search supplier or contact..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs">
+    </div>
     <div class="divide-y divide-slate-100 text-xs">
       <?php foreach ($suppliers as $sup): ?>
-        <div class="p-4 space-y-2">
+        <div class="supplier-card p-4 space-y-2" data-search="<?= e(strtolower($sup['company_name'] . ' ' . $sup['contact_person'] . ' ' . $sup['phone'] . ' ' . $sup['email'] . ' ' . $sup['city'] . ' ' . $sup['license_no'])) ?>">
           <div class="flex justify-between items-start">
             <div>
               <p class="font-bold text-sm text-slate-800"><?= e($sup['company_name']) ?></p>
-              <p class="text-slate-400"><?= e($sup['contact_person']) ?> &bull; <?= e($sup['phone']) ?></p>
+              <p class="text-slate-500"><?= e($sup['contact_person'] ?: 'No contact person') ?> &bull; <?= e($sup['phone'] ?: 'No phone') ?></p>
+              <?php if ($sup['email']): ?><p class="text-slate-500"><?= e($sup['email']) ?></p><?php endif; ?>
+              <p class="text-slate-400"><?= e($sup['city'] ?: 'City not set') ?> &bull; <?= (int)$sup['purchase_count'] ?> purchase orders</p>
               <p class="text-[10px] text-slate-400">License: <?= e($sup['license_no'] ?: 'N/A') ?></p>
             </div>
             <span class="font-extrabold text-sm <?= (float)$sup['balance'] > 0 ? 'text-rose-600' : 'text-emerald-700' ?>">Rs. <?= number_format((float)$sup['balance'], 0) ?></span>
           </div>
+          <p class="text-[11px] text-slate-500">Recorded purchases: <strong>Rs. <?= number_format((float)$sup['purchase_total'], 2) ?></strong></p>
+          <details>
+            <summary class="cursor-pointer text-xs font-bold text-emerald-700">Edit supplier details</summary>
+            <form method="POST" class="grid grid-cols-2 gap-2 mt-2">
+              <input type="hidden" name="action" value="edit_supplier"><input type="hidden" name="supplier_id" value="<?= (int)$sup['id'] ?>">
+              <input name="company_name" required value="<?= e($sup['company_name']) ?>" placeholder="Company name" class="col-span-2 border rounded-lg px-2 py-1.5">
+              <input name="contact_person" value="<?= e($sup['contact_person']) ?>" placeholder="Contact person" class="border rounded-lg px-2 py-1.5">
+              <input name="phone" value="<?= e($sup['phone']) ?>" placeholder="Phone" class="border rounded-lg px-2 py-1.5">
+              <input name="email" type="email" value="<?= e($sup['email']) ?>" placeholder="Email" class="border rounded-lg px-2 py-1.5">
+              <input name="city" value="<?= e($sup['city']) ?>" placeholder="City" class="border rounded-lg px-2 py-1.5">
+              <input name="license_no" value="<?= e($sup['license_no']) ?>" placeholder="DSL License" class="col-span-2 border rounded-lg px-2 py-1.5">
+              <button class="col-span-2 rounded-lg bg-emerald-600 text-white py-1.5 font-bold">Save Supplier Details</button>
+            </form>
+          </details>
           <?php if ((float)$sup['balance'] > 0): ?>
             <form method="POST" class="flex gap-2">
               <input type="hidden" name="action" value="pay_supplier"><input type="hidden" name="supplier_id" value="<?= (int)$sup['id'] ?>">
@@ -247,6 +290,12 @@ include 'includes/layout_top.php';
 </div>
 
 <script>
+function filterSuppliers() {
+  const query = document.getElementById('supplierSearch').value.trim().toLowerCase();
+  document.querySelectorAll('.supplier-card').forEach(card => {
+    card.style.display = card.dataset.search.includes(query) ? '' : 'none';
+  });
+}
 function fillMedMeta() {
   const sel = document.getElementById('poMed');
   const opt = sel.options[sel.selectedIndex];

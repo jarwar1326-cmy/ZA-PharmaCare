@@ -78,6 +78,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $entry = 'database/' . $table . '.csv';
                         $contents[$table . '.csv'] = $archive->getFromName($entry);
                         if ($contents[$table . '.csv'] === false) {
+                            if ($table === 'manufacturers') {
+                                unset($contents[$table . '.csv']);
+                                continue;
+                            }
                             throw new RuntimeException('The backup is missing ' . $table . '.csv.');
                         }
                     }

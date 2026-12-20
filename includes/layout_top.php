@@ -18,9 +18,10 @@ $quickNavPages = [
     ['title' => 'POS / Billing Terminal', 'url' => 'pos.php', 'icon' => 'fa-cash-register', 'keywords' => 'pos billing checkout cash udhar bill invoice sale', 'allow' => (isAdmin() || isPosManager())],
     ['title' => 'Medicine Inventory', 'url' => 'inventory.php', 'icon' => 'fa-pills', 'keywords' => 'inventory stock medicine batch expiry rx cold chain', 'allow' => (isAdmin() || isInventoryManager())],
     ['title' => 'Restock Inventory', 'url' => 'restock.php', 'icon' => 'fa-boxes-stacked', 'keywords' => 'restock add stock batch expiry', 'allow' => canManageInventory()],
-    ['title' => 'Low / New Stock Alerts', 'url' => 'low_stock.php', 'icon' => 'fa-bell', 'keywords' => 'low stock expiry near expiry new medicine order discard supplier', 'allow' => (isAdmin() || isInventoryManager())],
     ['title' => 'Sales History & Returns', 'url' => 'sales.php', 'icon' => 'fa-file-invoice-dollar', 'keywords' => 'sales invoices history return refund print', 'allow' => isAdmin()],
+    ['title' => 'Low / New Stock Alerts', 'url' => 'low_stock.php', 'icon' => 'fa-bell', 'keywords' => 'low stock expiry near expiry new medicine order discard supplier', 'allow' => (isAdmin() || isInventoryManager())],
     ['title' => 'Customers & Udhar Khata', 'url' => 'customers.php', 'icon' => 'fa-users', 'keywords' => 'customers patients udhar khata credit vasooli payment refill', 'allow' => isAdmin()],
+    ['title' => 'Manufacturer Management', 'url' => 'manufacturers.php', 'icon' => 'fa-industry', 'keywords' => 'manufacturer company contact products license pharmaceutical', 'allow' => canManageInventory()],
     ['title' => 'Suppliers & Purchase PO', 'url' => 'purchases.php', 'icon' => 'fa-truck-ramp-box', 'keywords' => 'suppliers distributors purchase grn return expiry', 'allow' => isAdmin()],
     ['title' => 'Reports, Profit & Closing', 'url' => 'reports.php', 'icon' => 'fa-chart-line', 'keywords' => 'reports profit cogs closing register export', 'allow' => isAdmin()],
     ['title' => 'Backup & Excel Data', 'url' => 'backup.php', 'icon' => 'fa-database', 'keywords' => 'backup restore zip csv excel logs', 'allow' => isAdmin()],
@@ -405,9 +406,6 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
           <a href="restock.php" class="ml-6 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'restock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
             <i class="fa-solid fa-boxes-stacked w-4 text-center"></i> Restock Inventory
           </a>
-          <a href="low_stock.php" class="ml-6 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'low_stock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-            <i class="fa-solid fa-bell w-4 text-center"></i> Low / New Stock
-          </a>
         </div>
         <?php endif; ?>
 
@@ -415,12 +413,28 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
         <a href="sales.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'sales.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> Sales History
         </a>
+        <?php endif; ?>
 
+        <?php if (isAdmin() || isInventoryManager()): ?>
+        <a href="low_stock.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'low_stock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <i class="fa-solid fa-bell w-5 text-center"></i> Low / New Stock
+        </a>
+        <?php endif; ?>
+
+        <?php if (isAdmin()): ?>
         <a href="customers.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'customers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-users w-5 text-center"></i> Customers &amp; Udhar
           <span id="udharCustomerBadge" class="ml-auto text-[10px] bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-extrabold <?= $udharCustomerBadge > 0 ? '' : 'hidden' ?>"><?= $udharCustomerBadge ?></span>
         </a>
+        <?php endif; ?>
 
+        <?php if (canManageInventory()): ?>
+        <a href="manufacturers.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'manufacturers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <i class="fa-solid fa-industry w-5 text-center"></i> Manufacturers
+        </a>
+        <?php endif; ?>
+
+        <?php if (isAdmin()): ?>
         <a href="purchases.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'purchases.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-truck-ramp-box w-5 text-center"></i> Suppliers &amp; PO
         </a>

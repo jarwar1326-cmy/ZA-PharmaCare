@@ -3,12 +3,12 @@
 class CsvBackedPDO extends PDO
 {
     private const TABLES = [
-        'users', 'medicines', 'customers', 'suppliers', 'purchases', 'purchase_items',
+        'users', 'medicines', 'manufacturers', 'customers', 'suppliers', 'purchases', 'purchase_items',
         'sales', 'sale_items', 'sales_returns',
         'udhar_transactions', 'pharmacy_settings', 'system_security', 'security_logs',
         'stock_alert_dismissals', 'medicine_order_requests'
     ];
-    private const OPTIONAL_MIGRATION_TABLES = ['udhar_transactions', 'stock_alert_dismissals', 'medicine_order_requests'];
+    private const OPTIONAL_MIGRATION_TABLES = ['manufacturers', 'udhar_transactions', 'stock_alert_dismissals', 'medicine_order_requests'];
     private const DROPPED_LEGACY_COLUMNS = [
         'pharmacy_settings' => ['delivery_fee', 'free_delivery_min', 'pharmacist_whatsapp', 'store_enabled']
     ];
@@ -82,6 +82,7 @@ class CsvBackedPDO extends PDO
                 // Backfill paid_amount on legacy sales rows that lacked udhar columns
                 $this->exec("UPDATE sales SET paid_amount = total_amount WHERE paid_amount = 0 AND udhar_amount = 0 AND total_amount > 0 AND payment_method != 'Udhar'");
             }
+            $this->migrateManufacturerCatalog();
 
             $this->initialChanges = $this->changeCount();
             register_shutdown_function(function (): void {
@@ -174,6 +175,7 @@ class CsvBackedPDO extends PDO
                 $this->importCsvStream($table, $stream);
                 fclose($stream);
             }
+            $this->migrateManufacturerCatalog();
             $this->commit();
         } catch (Throwable $error) {
             if ($this->inTransaction()) {
@@ -193,11 +195,17 @@ class CsvBackedPDO extends PDO
             )",
             "CREATE TABLE medicines (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, generic_name TEXT DEFAULT NULL,
-                manufacturer TEXT DEFAULT NULL, category TEXT NOT NULL, batch_no TEXT NOT NULL,
+                strength TEXT DEFAULT NULL, manufacturer TEXT DEFAULT NULL, category TEXT NOT NULL, batch_no TEXT NOT NULL,
                 manufacturing_date TEXT DEFAULT NULL, expiry_date TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
                 cost_price NUMERIC NOT NULL DEFAULT 0, selling_price NUMERIC NOT NULL DEFAULT 0,
                 requires_rx INTEGER NOT NULL DEFAULT 0, is_cold_chain INTEGER NOT NULL DEFAULT 0,
                 min_stock INTEGER NOT NULL DEFAULT 15, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE manufacturers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, company_name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                contact_person TEXT DEFAULT NULL, phone TEXT DEFAULT NULL, email TEXT DEFAULT NULL,
+                website TEXT DEFAULT NULL, address TEXT DEFAULT NULL, city TEXT DEFAULT NULL,
+                license_no TEXT DEFAULT NULL, notes TEXT DEFAULT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )",
             "CREATE TABLE customers (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT DEFAULT NULL,
@@ -319,6 +327,18 @@ class CsvBackedPDO extends PDO
         $supplier = $this->prepare("INSERT INTO suppliers (company_name, contact_person, phone, city, license_no, balance) VALUES (?, ?, ?, ?, ?, 0)");
         $supplier->execute(['Muller & Phipps Pakistan', 'Kamran Siddiqui', '+92 321 4455667', 'Lahore', 'DSL-LHR-8842']);
         $supplier->execute(['UDL Distribution (Pvt) Ltd', 'Tariq Mahmood', '+92 300 7788990', 'Karachi', 'DSL-KHI-4410']);
+    }
+
+    private function migrateManufacturerCatalog(): void
+    {
+        $insert = $this->prepare('INSERT OR IGNORE INTO manufacturers (company_name) VALUES (?)');
+        foreach ($this->query("SELECT DISTINCT TRIM(manufacturer) FROM medicines WHERE manufacturer IS NOT NULL AND TRIM(manufacturer) <> ''")->fetchAll(PDO::FETCH_COLUMN) as $companyName) {
+            $insert->execute([$companyName]);
+        }
+        $normalize = $this->prepare('UPDATE medicines SET manufacturer = ? WHERE lower(trim(manufacturer)) = lower(trim(?)) AND manufacturer <> ?');
+        foreach ($this->query('SELECT company_name FROM manufacturers')->fetchAll(PDO::FETCH_COLUMN) as $companyName) {
+            $normalize->execute([$companyName, $companyName, $companyName]);
+        }
     }
 
     private function importCsvFile(string $table, string $path, bool $replace): void

@@ -262,13 +262,13 @@ include 'includes/layout_top.php';
     <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
       <?php foreach ($expList as $m): $expired = strtotime($m['expiry_date']) < time(); ?>
         <div class="p-3 rounded-xl <?= $expired ? 'bg-rose-50 border border-rose-200' : 'bg-orange-50 border border-orange-200' ?> flex justify-between items-center">
-          <div><p class="text-sm font-bold <?= $expired ? 'text-rose-800' : 'text-orange-800' ?>"><?= e($m['name']) ?></p><p class="text-xs text-slate-500">Batch: <?= e($m['batch_no']) ?> &bull; Exp: <?= e($m['expiry_date']) ?></p></div>
+          <div><p class="text-sm font-bold <?= $expired ? 'text-rose-800' : 'text-orange-800' ?>"><?= e($m['name']) ?><?= !empty($m['strength']) ? ' (' . e($m['strength']) . ')' : '' ?></p><p class="text-xs text-slate-500">Batch: <?= e($m['batch_no']) ?> &bull; Exp: <?= e($m['expiry_date']) ?></p></div>
           <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full <?= $expired ? 'bg-rose-700 text-white' : 'bg-orange-800 text-white' ?>"><?= $expired ? 'EXPIRED' : 'SOON' ?></span>
         </div>
       <?php endforeach; ?>
       <?php foreach ($lowStockList as $m): ?>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex justify-between items-center">
-          <div><p class="text-sm font-bold text-amber-900"><?= e($m['name']) ?></p><p class="text-xs text-amber-700">Only <b><?= (int)$m['quantity'] ?></b> units left</p></div>
+          <div><p class="text-sm font-bold text-amber-900"><?= e($m['name']) ?><?= !empty($m['strength']) ? ' (' . e($m['strength']) . ')' : '' ?></p><p class="text-xs text-amber-700">Only <b><?= (int)$m['quantity'] ?></b> units left</p></div>
           <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-800 text-white">LOW</span>
         </div>
       <?php endforeach; ?>

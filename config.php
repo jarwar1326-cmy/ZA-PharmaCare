@@ -81,8 +81,8 @@ function syncSalesExcel($pdo) {
 }
 
 function syncInventoryExcel($pdo) {
-    $rows = $pdo->query("SELECT id, name, generic_name, manufacturer, category, batch_no, manufacturing_date, expiry_date, quantity, cost_price, selling_price, requires_rx, is_cold_chain FROM medicines ORDER BY id DESC")->fetchAll(PDO::FETCH_NUM);
-    writeCsvFile('inventory.csv', ['ID', 'Medicine Name', 'Generic Formula', 'Manufacturer', 'Category', 'Batch No', 'Manufacturing Date', 'Expiry Date', 'Stock Qty', 'Cost Price (PKR)', 'Selling Price (PKR)', 'Rx Required', 'Cold Chain'], $rows);
+    $rows = $pdo->query("SELECT id, name, generic_name, strength, manufacturer, category, batch_no, manufacturing_date, expiry_date, quantity, cost_price, selling_price, requires_rx, is_cold_chain FROM medicines ORDER BY id DESC")->fetchAll(PDO::FETCH_NUM);
+    writeCsvFile('inventory.csv', ['ID', 'Medicine Name', 'Generic Formula', 'Strength', 'Manufacturer', 'Category', 'Batch No', 'Manufacturing Date', 'Expiry Date', 'Stock Qty', 'Cost Price (PKR)', 'Selling Price (PKR)', 'Rx Required', 'Cold Chain'], $rows);
 }
 
 function syncSettingsExcel($pdo) {
@@ -176,7 +176,7 @@ function executeSaleTransaction($pdo, array $items, array $meta = []) {
             $subtotal += $lineTotal;
             $verifiedItems[] = [
                 'medicine_id' => $medicineId,
-                'medicine_name' => $medicine['name'],
+                'medicine_name' => $medicine['name'] . (!empty($medicine['strength']) ? ' (' . $medicine['strength'] . ')' : ''),
                 'quantity' => $quantity,
                 'unit_price' => (float)$medicine['selling_price'],
                 'unit_cost' => (float)$medicine['cost_price'],

@@ -108,6 +108,8 @@ colors:
 
 A three-role Google Font pairing tuned for clinical clarity and fast numeric scanning: **Wix Madefor Display** for screen titles and KPI figures, **Instrument Sans** for medicine names, generic formulas, and controls, and **Red Hat Mono** for batch codes, timestamps, and invoice IDs. Currency figures (`Rs.`) always use `tabular-nums`.
 
+The public sign-in page stays offline-first and uses locally available Aptos / Segoe UI system fonts instead of requesting remote font files.
+
 ```yaml
 typography:
   display-lg:

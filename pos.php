@@ -10,12 +10,49 @@ $customers = $pdo->query("SELECT id, name, phone, allergies FROM customers ORDER
 
 // Map generic substitutes
 $byGeneric = [];
+$posGroups = [];
+$posMedicineLabels = [];
 foreach ($medicines as $m) {
+    $displayName = trim((string)$m['name']);
+    $displayStrength = trim((string)($m['strength'] ?? ''));
+    if (preg_match('/^(.*?)\s+((?:\d+(?:\.\d+)?\s*)(?:mg|mcg|g|ml|iu)(?:\s*\/\s*\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml))?)$/i', $displayName, $nameParts)) {
+        $displayName = trim($nameParts[1]) ?: trim((string)$m['name']);
+        if ($displayStrength === '') $displayStrength = trim($nameParts[2]);
+    }
+    $posMedicineLabels[(int)$m['id']] = ['name' => $displayName, 'strength' => $displayStrength];
+    $groupParts = [
+        strtolower($displayName),
+        strtolower(trim((string)($m['generic_name'] ?? ''))),
+        strtolower(trim((string)($m['manufacturer'] ?? ''))),
+        strtolower(trim((string)$m['category']))
+    ];
+    $groupKey = implode("\x1F", $groupParts);
+    if (!isset($posGroups[$groupKey])) {
+        $posGroups[$groupKey] = [
+            'name' => $displayName,
+            'generic_name' => $m['generic_name'] ?: '',
+            'manufacturer' => $m['manufacturer'] ?: '',
+            'category' => $m['category'],
+            'variants' => []
+        ];
+    }
+    $posGroups[$groupKey]['variants'][] = [
+        'id' => (int)$m['id'],
+        'strength' => $displayStrength,
+        'batch_no' => $m['batch_no'],
+        'expiry_date' => $m['expiry_date'],
+        'price' => (float)$m['selling_price'],
+        'qty' => (int)$m['quantity'],
+        'rx' => (int)$m['requires_rx'],
+        'cold' => (int)$m['is_cold_chain']
+    ];
+
     $g = strtolower(trim((string)($m['generic_name'] ?? '')));
     if ($g !== '') {
         $byGeneric[$g][] = [
-            'id' => (int)$m['id'], 'name' => $m['name'],
-                'manufacturer' => $m['manufacturer'] ?: '',
+            'id' => (int)$m['id'], 'name' => $displayName,
+            'strength' => $displayStrength,
+            'manufacturer' => $m['manufacturer'] ?: '',
             'price' => (float)$m['selling_price'], 'qty' => (int)$m['quantity'],
             'rx' => (int)$m['requires_rx'], 'cold' => (int)$m['is_cold_chain']
         ];
@@ -104,42 +141,56 @@ include 'includes/layout_top.php';
     </div>
 
     <div id="posGrid" class="grid grid-cols-1 gap-2 max-h-[580px] overflow-y-auto pr-1">
-      <?php foreach ($medicines as $m):
-        $genKey = strtolower(trim((string)($m['generic_name'] ?? '')));
-        $altCount = ($genKey !== '' && isset($byGeneric[$genKey])) ? max(0, count($byGeneric[$genKey]) - 1) : 0;
+      <?php foreach ($posGroups as $group):
+        usort($group['variants'], static function ($a, $b) {
+            return strcmp($a['strength'], $b['strength']) ?: strcmp($a['expiry_date'], $b['expiry_date']);
+        });
+        $firstVariant = $group['variants'][0];
+        $genKey = strtolower(trim((string)$group['generic_name']));
+        $altCount = ($genKey !== '' && isset($byGeneric[$genKey])) ? max(0, count($byGeneric[$genKey]) - count($group['variants'])) : 0;
+        $searchText = strtolower($group['name'] . ' ' . $group['generic_name'] . ' ' . $group['manufacturer'] . ' ' . $group['category']);
+        foreach ($group['variants'] as $variant) {
+            $searchText .= ' ' . strtolower($variant['strength'] . ' ' . $variant['batch_no']);
+        }
       ?>
         <div class="pos-item border border-slate-100 rounded-xl p-3 hover:border-emerald-400 hover:shadow-md transition-all grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-slate-50/50"
-             data-id="<?= (int)$m['id'] ?>"
-             data-qty="<?= (int)$m['quantity'] ?>"
-             data-cat="<?= e($m['category']) ?>"
-             data-search="<?= e(strtolower($m['name'] . ' ' . $m['generic_name'] . ' ' . $m['manufacturer'] . ' ' . $m['category'])) ?>">
+             data-qty="1"
+             data-cat="<?= e($group['category']) ?>"
+             data-search="<?= e($searchText) ?>">
           <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-4">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 min-w-0">
-                <p class="font-bold text-slate-800 truncate"><?= e($m['name']) ?></p>
+                <p class="font-bold text-slate-800 truncate"><?= e($group['name']) ?></p>
                 <div class="flex items-center gap-1 shrink-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"><?= e($m['category']) ?></span>
-              <?php if ((int)$m['requires_rx'] === 1): ?><span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full">Rx</span><?php endif; ?>
-              <?php if ((int)$m['is_cold_chain'] === 1): ?><span class="text-[10px] font-bold bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded-full"><i class="fa-solid fa-snowflake"></i> 2-8°C</span><?php endif; ?>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"><?= e($group['category']) ?></span>
+                  <span class="pos-rx-badge text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full <?= $firstVariant['rx'] ? '' : 'hidden' ?>">Rx</span>
+                  <span class="pos-cold-badge text-[10px] font-bold bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded-full <?= $firstVariant['cold'] ? '' : 'hidden' ?>"><i class="fa-solid fa-snowflake"></i> 2-8°C</span>
                 </div>
               </div>
-              <p class="text-[11px] text-slate-500 truncate"><?= e($m['generic_name']) ?> <?= $m['manufacturer'] ? '&bull; ' . e($m['manufacturer']) : '' ?></p>
+              <p class="text-[11px] text-slate-500 truncate"><?= e($group['generic_name']) ?> <?= $group['manufacturer'] ? '&bull; ' . e($group['manufacturer']) : '' ?></p>
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 sm:mt-0 sm:shrink-0">
-              <span class="text-[11px] text-slate-400">Stock: <b class="pos-stock-count text-slate-600"><?= (int)$m['quantity'] ?></b></span>
-              <span class="text-[11px] text-slate-400">Exp: <?= e($m['expiry_date']) ?></span>
-              <span class="text-sm font-extrabold text-emerald-600">Rs. <?= number_format((float)$m['selling_price'], 2) ?></span>
+              <label class="sr-only" for="posStrength<?= (int)$firstVariant['id'] ?>">Strength and price for <?= e($group['name']) ?></label>
+              <select id="posStrength<?= (int)$firstVariant['id'] ?>" class="pos-strength-select max-w-56 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold">
+                <?php foreach ($group['variants'] as $variant): ?>
+                  <option value="<?= (int)$variant['id'] ?>" data-price="<?= $variant['price'] ?>" data-qty="<?= (int)$variant['qty'] ?>" data-rx="<?= (int)$variant['rx'] ?>" data-cold="<?= (int)$variant['cold'] ?>" data-expiry="<?= e($variant['expiry_date']) ?>">
+                    <?= e($variant['strength'] ?: 'Unspecified strength') ?> · <?= e($variant['batch_no']) ?> · Rs. <?= number_format($variant['price'], 2) ?> · Stock <?= (int)$variant['qty'] ?>
+                  </option>
+                <?php endforeach; ?>
+              </select>
+              <span class="text-[11px] text-slate-400">Stock: <b class="pos-stock-count text-slate-600"><?= (int)$firstVariant['qty'] ?></b></span>
+              <span class="text-[11px] text-slate-400">Exp: <b class="pos-expiry text-slate-600"><?= e($firstVariant['expiry_date']) ?></b></span>
+              <span class="text-sm font-extrabold text-emerald-600">Rs. <b class="pos-price"><?= number_format($firstVariant['price'], 2) ?></b></span>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <?php if ($altCount > 0): ?>
-              <button onclick='showPosSubs(<?= (int)$m["id"] ?>, <?= json_encode($genKey) ?>, <?= json_encode($m["name"]) ?>)'
+              <button onclick='showPosSubs(<?= (int)$firstVariant["id"] ?>, <?= json_encode($genKey) ?>, <?= json_encode($group["name"]) ?>)'
                 class="bg-white border border-slate-200 text-slate-600 hover:text-[#420093] px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap">
                 <?= $altCount ?> Salt Alt
               </button>
             <?php endif; ?>
-            <button onclick='addToCart(<?= (int)$m["id"] ?>, <?= json_encode($m["name"], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (float)$m["selling_price"] ?>, <?= (int)$m["quantity"] ?>, <?= (int)$m["requires_rx"] ?>, <?= (int)$m["is_cold_chain"] ?>)'
-              class="pos-add-button bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md active:scale-90 transition-all">
+            <button type="button" class="pos-add-button bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md active:scale-90 transition-all">
               <i class="fa-solid fa-plus mr-1"></i> Add
             </button>
           </div>
@@ -259,11 +310,13 @@ const PHARMACY = {
   taxRate: <?= (float)($pharmacy['tax_rate'] ?? 0) ?>,
   logo: <?= json_encode(!empty($pharmacy['logo_path']) && file_exists($pharmacy['logo_path']) ? $pharmacy['logo_path'] : '') ?>
 };
-const POS_MEDICINES = <?= json_encode(array_map(static function ($m) {
+const POS_MEDICINES = <?= json_encode(array_map(static function ($m) use ($posMedicineLabels) {
+    $label = $posMedicineLabels[(int)$m['id']] ?? ['name' => (string)$m['name'], 'strength' => (string)($m['strength'] ?? '')];
     return [
         'id' => (int)$m['id'],
-        'name' => (string)$m['name'],
+        'name' => $label['name'],
         'generic_name' => (string)($m['generic_name'] ?? ''),
+        'strength' => $label['strength'],
         'manufacturer' => (string)($m['manufacturer'] ?? ''),
         'category' => (string)($m['category'] ?? ''),
         'price' => (float)$m['selling_price'],
@@ -302,16 +355,41 @@ function filterPos() {
   const q = input.value.trim().toLowerCase();
   const items = document.querySelectorAll('.pos-item');
   items.forEach(el => {
-    el.style.display = (parseInt(el.dataset.qty, 10) > 0 && el.dataset.search.includes(q) && (activeCat === 'all' || el.dataset.cat === activeCat)) ? 'flex' : 'none';
+    el.style.display = (parseInt(el.dataset.qty, 10) > 0 && el.dataset.search.includes(q) && (activeCat === 'all' || el.dataset.cat === activeCat)) ? '' : 'none';
   });
 }
+function updatePosVariantCard(card) {
+  const select = card.querySelector('.pos-strength-select');
+  const option = select.selectedOptions[0];
+  if (!option) return;
+  card.querySelector('.pos-stock-count').textContent = option.dataset.qty;
+  card.querySelector('.pos-expiry').textContent = option.dataset.expiry;
+  card.querySelector('.pos-price').textContent = Number(option.dataset.price).toFixed(2);
+  card.querySelector('.pos-rx-badge').classList.toggle('hidden', option.dataset.rx !== '1');
+  card.querySelector('.pos-cold-badge').classList.toggle('hidden', option.dataset.cold !== '1');
+  card.dataset.qty = Array.from(select.options).some(item => parseInt(item.dataset.qty, 10) > 0) ? '1' : '0';
+}
+document.querySelectorAll('.pos-strength-select').forEach(select => {
+  select.addEventListener('change', () => updatePosVariantCard(select.closest('.pos-item')));
+});
+document.querySelectorAll('.pos-add-button').forEach(button => {
+  button.addEventListener('click', () => {
+    const card = button.closest('.pos-item');
+    const medicineId = parseInt(card.querySelector('.pos-strength-select').value, 10);
+    const medicine = POS_MEDICINES.find(item => item.id === medicineId);
+    if (!medicine) {
+      return Swal.fire({ icon: 'error', title: 'Medicine unavailable', text: 'Reload the POS and try again.' });
+    }
+    addToCart(medicine.id, medicine.name + (medicine.strength ? ' (' + medicine.strength + ')' : ''), medicine.price, medicine.qty, medicine.rx, medicine.cold);
+  });
+});
 function searchBillMedicines() {
   const input = document.getElementById('billMedicineSearch');
   const results = document.getElementById('billMedicineResults');
   const query = input.value.trim().toLowerCase();
   results.replaceChildren();
   billSearchMatches = query ? POS_MEDICINES.filter(m => m.qty > 0 &&
-    `${m.name} ${m.generic_name} ${m.manufacturer} ${m.category}`.toLowerCase().includes(query)
+    `${m.name} ${m.generic_name} ${m.strength} ${m.manufacturer} ${m.category}`.toLowerCase().includes(query)
   ).slice(0, 8) : [];
 
   if (!query) {
@@ -338,7 +416,7 @@ function searchBillMedicines() {
       name.textContent = medicine.name;
       const meta = document.createElement('p');
       meta.className = 'truncate text-[11px] text-slate-500';
-      meta.textContent = `${medicine.generic_name || medicine.category} | Stock: ${medicine.qty} | Rs. ${medicine.price.toFixed(2)}`;
+      meta.textContent = `${medicine.generic_name || medicine.category}${medicine.strength ? ' · ' + medicine.strength : ''} | Stock: ${medicine.qty} | Rs. ${medicine.price.toFixed(2)}`;
       details.append(name, meta);
 
       const addButton = document.createElement('button');
@@ -346,7 +424,7 @@ function searchBillMedicines() {
       addButton.className = 'shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700';
       addButton.textContent = 'Add';
       addButton.addEventListener('click', () => {
-        addToCart(medicine.id, medicine.name, medicine.price, medicine.qty, medicine.rx, medicine.cold);
+        addToCart(medicine.id, medicine.name + (medicine.strength ? ' (' + medicine.strength + ')' : ''), medicine.price, medicine.qty, medicine.rx, medicine.cold);
         document.getElementById('billMedicineSearch').value = '';
         searchBillMedicines();
         input.focus();
@@ -364,7 +442,7 @@ document.getElementById('billMedicineSearch').addEventListener('keydown', event 
   if (event.key === 'Enter' && billSearchMatches.length > 0) {
     event.preventDefault();
     const medicine = billSearchMatches[0];
-    addToCart(medicine.id, medicine.name, medicine.price, medicine.qty, medicine.rx, medicine.cold);
+    addToCart(medicine.id, medicine.name + (medicine.strength ? ' (' + medicine.strength + ')' : ''), medicine.price, medicine.qty, medicine.rx, medicine.cold);
     event.currentTarget.value = '';
     searchBillMedicines();
   } else if (event.key === 'Escape') {
@@ -399,17 +477,28 @@ function updateMedicineStock(soldItems) {
       if (alternative) alternative.qty = medicine.qty;
     });
 
-    const row = document.querySelector(`.pos-item[data-id="${medicineId}"]`);
-    if (row) {
-      row.dataset.qty = String(medicine.qty);
-      row.querySelector('.pos-stock-count').textContent = String(medicine.qty);
-      if (medicine.qty === 0) row.style.display = 'none';
+    const option = document.querySelector(`.pos-strength-select option[value="${medicineId}"]`);
+    if (option) {
+      option.dataset.qty = String(medicine.qty);
+      const card = option.closest('.pos-item');
+      const select = card.querySelector('.pos-strength-select');
+      if (select.value === String(medicineId) && medicine.qty === 0) {
+        const nextAvailable = Array.from(select.options).find(item => parseInt(item.dataset.qty, 10) > 0);
+        if (nextAvailable) select.value = nextAvailable.value;
+      }
+      updatePosVariantCard(card);
     }
   });
+  filterPos();
 }
 function removeFromCart(index) {
   cart.splice(index, 1);
   renderCart();
+}
+function escapePosHtml(value) {
+  const element = document.createElement('span');
+  element.textContent = value == null ? '' : String(value);
+  return element.innerHTML;
 }
 function showPosSubs(currId, genKey, currName) {
   const alts = (POS_GENERICS[genKey] || []).filter(a => a.id !== currId && a.qty > 0);
@@ -420,9 +509,9 @@ function showPosSubs(currId, genKey, currName) {
   document.getElementById('posSubTitle').textContent = 'Same active salt as ' + currName;
   document.getElementById('posSubList').innerHTML = alts.map(a => `
     <div class="p-3 rounded-xl bg-slate-50 border flex justify-between items-center">
-      <div><p class="font-bold">${a.name}</p><p class="text-slate-500">${a.manufacturer} &bull; Stock: ${a.qty}</p></div>
+      <div><p class="font-bold">${escapePosHtml(a.name)} ${a.strength ? '(' + escapePosHtml(a.strength) + ')' : ''}</p><p class="text-slate-500">${escapePosHtml(a.manufacturer)} &bull; Stock: ${a.qty}</p></div>
       <div class="text-right"><p class="font-extrabold text-[#420093]">Rs. ${a.price.toFixed(2)}</p>
-        <button onclick='addToCart(${a.id}, ${JSON.stringify(a.name)}, ${a.price}, ${a.qty}, ${a.rx}, ${a.cold}); document.getElementById("posSubModal").classList.add("hidden");' class="mt-1 px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">Select</button>
+        <button onclick='addToCart(${a.id}, ${JSON.stringify(a.name + (a.strength ? " (" + a.strength + ")" : ""))}, ${a.price}, ${a.qty}, ${a.rx}, ${a.cold}); document.getElementById("posSubModal").classList.add("hidden");' class="mt-1 px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">Select</button>
       </div>
     </div>`).join('');
   document.getElementById('posSubModal').classList.remove('hidden');
@@ -462,7 +551,7 @@ function renderCart() {
 
   list.innerHTML = cart.length ? cart.map((item, i) => `
     <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-      <div class="pr-2"><p class="font-bold text-slate-700 text-xs">${item.name}</p><p class="text-[11px] text-slate-400">Rs. ${item.price} each</p></div>
+      <div class="pr-2"><p class="font-bold text-slate-700 text-xs">${escapePosHtml(item.name)}</p><p class="text-[11px] text-slate-400">Rs. ${item.price} each</p></div>
       <div class="flex items-center gap-1.5">
         <button onclick="updateQty(${i}, -1)" class="w-6 h-6 rounded-lg bg-white border font-bold text-slate-600">-</button>
         <span class="font-bold w-5 text-center text-xs">${item.qty}</span>
