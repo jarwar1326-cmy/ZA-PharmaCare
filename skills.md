@@ -6,11 +6,12 @@
 
 ## 1. Project Overview
 
-**ZA-PharmaCare** is an offline-ready PHP Pharmacy Management & Point-of-Sale (POS) web application tailored for Pakistani pharmacies. It uses CSV files as its persistent database, with a request-serialized in-memory SQLite/PDO engine for relational queries. It supports PKR billing, batch & expiry tracking, role-based access for Admin, POS Manager, and Inventory Manager, Excel-compatible exports, a developer-protected credential lock, and admin-triggered GitHub Release updates. PHP `pdo_sqlite` and `zip` are required for normal application use; `curl` is required only for update checks/downloads. MySQL is not required by the runtime.
+**ZA-PharmaCare** is a PHP Pharmacy Management & Point-of-Sale (POS) web application tailored for Pakistani pharmacies. MySQL/InnoDB is the primary store for operational data; generated CSV reports remain available for Excel. It supports PKR billing, batch & expiry tracking, role-based access for Admin, POS Manager, and Inventory Manager, a developer-protected credential lock, and admin-triggered GitHub Release updates. PHP `pdo_mysql` and `zip` are required for normal application use; `curl` is required only for update checks/downloads.
 
 ### Tech Stack & Offline Assets
-- **Backend:** Procedural PHP 8+ with prepared statements, RBAC, and the shared `CsvBackedPDO` adapter.
-- **Database:** The 16 canonical `database/*.csv` files are persistent storage. Each request imports them into SQLite `:memory:`, runs existing relational queries, and writes changes back while holding `database/.database.lock`. The lock serializes requests; SQLite transactions protect a request's in-memory operations, but the CSV files do not provide MySQL-grade crash-atomic multi-table commits or concurrent multi-user scaling.
+- **Backend:** Procedural PHP 8+ with prepared statements, RBAC, and `MysqlBackedPDO` in `includes/mysql_database.php`.
+- **Database:** MySQL/InnoDB stores the 16 operational tables. The database connection is configured with `ZA_DB_*` environment variables; schema version 1 is initialized by `MysqlBackedPDO`. A request-wide lock at `database/.database.lock` is retained, and stock-changing operations use PDO transactions plus MySQL `FOR UPDATE` row locks.
+- **Excel reports:** `data/*.csv` files are derived, Excel-compatible reports, not the primary database. The Admin backup page can also export MySQL tables as CSV and restore a CSV-table ZIP into MySQL. Existing `database/*.csv` files are one-time migration sources; retain them until import verification and a full MySQL backup are complete.
 - **Frontend Styling & UI:** Local offline assets in `assets/` (zero CDN dependency at runtime):
   - `assets/js/tailwind.min.js` — Tailwind CSS
   - `assets/fontawesome/css/all.min.css` & `assets/fontawesome/webfonts/fa-solid-900.woff2` — FontAwesome icons
@@ -26,7 +27,12 @@ Developer security keys and fresh-install bootstrap credentials are read from en
 
 | Env Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `ZA_ADMIN_PASSWORD` | `""` | Optional bootstrap password for the first `admin` account on a fresh CSV database; no default credential is created if unset |
+| `ZA_DB_HOST` | none | MySQL hostname; required |
+| `ZA_DB_NAME` | none | Existing MySQL database name; required |
+| `ZA_DB_USER` | none | MySQL username; required |
+| `ZA_DB_PASSWORD` | `""` | MySQL password; can be empty for a local XAMPP root account |
+| `ZA_DB_PORT` | `3306` | MySQL server port |
+| `ZA_ADMIN_PASSWORD` | `""` | Optional bootstrap password for the first `admin` account on a fresh MySQL database; no default credential is created if unset |
 | `ZA_DEV_EMAIL` | `za.software.solutions1326@gmail.com` | Developer email for security lock alerts (`@mail`) |
 | `ZA_DEV_PHONE` | `03103932884` | Developer WhatsApp number for `locked.php` approval link |
 | `ZA_DEV_MASTER_KEY` | `""` | Optional developer master unlock key checked on `locked.php`; set this in the deployment environment |
@@ -36,7 +42,7 @@ Developer security keys and fresh-install bootstrap credentials are read from en
 
 ### Fresh Installation & Legal Pages
 - A database is treated as uninstalled until `database/.installed` exists or an existing user account is present.
-- `install.php` is the exclusive fresh-install route. It validates PHP/PDO SQLite/ZIP requirements, creates the first Admin account, configures pharmacy details, requires both legal acceptance checks, writes a restricted JSON marker, and redirects to sign-in.
+- `install.php` is the exclusive fresh-install route. It validates PHP/PDO MySQL/ZIP requirements, creates the first Admin account, configures pharmacy details, requires both legal acceptance checks, writes a restricted JSON marker, and redirects to sign-in.
 - `legal.php` contains both Terms & Conditions and Privacy Policy. The login consent is mandatory and checked server-side; links are shown on login and in the signed-in sidebar, not the footer. The installer links to the same legal page.
 - Successful sign-in redirects to the protected `welcome.php` branded welcome screen, which forwards to the dashboard after 2 seconds. `developer.php` is a signed-in profile page with the developer contact details and skills demonstrated by this software.
 
@@ -46,7 +52,7 @@ Developer security keys and fresh-install bootstrap credentials are read from en
 
 ### A. Authentication & Role-Based Access Control (RBAC)
 - **Session-based auth:** Managed in `config.php` (`$_SESSION['user_id']`, `$_SESSION['user_name']`, `$_SESSION['username']`, `$_SESSION['role']`).
-- **Case-insensitive usernames:** Login lookup and username uniqueness checks use SQLite `COLLATE NOCASE`, so username casing does not affect sign-in or account names.
+- **Case-insensitive usernames:** MySQL tables use `utf8mb4_unicode_ci`; login and username uniqueness are case-insensitive.
 - **Roles:**
   - `Admin` (**Full Access**): Full access to all application pages and management actions.
   - `POS Manager`: Dashboard (`index.php`) and POS (`pos.php`) only; can complete sales using `api_checkout.php`.
@@ -83,14 +89,14 @@ Developer security keys and fresh-install bootstrap credentials are read from en
   - `data/udhar.csv` (`syncUdharExcel`) — Customer Udhar & Vasooli Khata transaction ledger.
   - `syncAllExcelFiles($pdo)` — Rebuilds all 7 report CSVs after a full database restore or manual sync in `backup.php`.
 
-### D. CSV-Backed Relational Database (`includes/csv_database.php`)
-- `CsvBackedPDO` creates the 16-table SQLite in-memory schema, imports the canonical `database/<table>.csv` files, and automatically migrates older medicine CSVs that lack `strength` and database folders that lack the optional `manufacturers.csv`. Existing non-empty medicine manufacturer names are backfilled into the manufacturer catalog. It also migrates removed storefront-only settings columns out of older CSV files, translates the MySQL-compatible query forms still used by pages, and persists changed CSV tables at request shutdown.
-- Every request takes an exclusive lock before reading tables and releases it after persistence. `FOR UPDATE` is stripped because the global request lock serializes app access; the CSV backend is a single-user/local deployment design and does not provide crash-atomic commits across files.
-- `exportTableCsv()` and `restoreCsvTables()` support per-table Excel downloads and complete ZIP backup/restore through `backup.php`. The `database/` folder is denied direct HTTP access by `.htaccess`.
-- `scripts/migrate_mysql_to_csv.php` is an optional one-time CLI importer for an existing legacy MySQL installation; it is not included by the website runtime.
+### D. MySQL Database (`includes/mysql_database.php`)
+- `MysqlBackedPDO` connects to MySQL with `ZA_DB_HOST`, `ZA_DB_NAME`, `ZA_DB_USER`, `ZA_DB_PASSWORD`, and optional `ZA_DB_PORT`; it creates the 16 InnoDB application tables and tracks schema version in `za_schema_migrations`.
+- The request-wide lock in `database/.database.lock` is preserved, and stock-changing paths retain transaction boundaries and `SELECT ... FOR UPDATE` row locks.
+- `getTableNames()`, `exportTableCsv()`, and `restoreCsvTables()` preserve Admin table exports and ZIP restore. The seven business report files under `data/` continue to be regenerated from MySQL by `sync*Excel($pdo)`.
+- `scripts/migrate_csv_to_mysql.php --confirm` imports existing `database/*.csv` files only into an empty MySQL database, verifies imported row counts, and leaves source CSV files untouched. Do not remove those source files until the import has been verified and a full backup is available. The `database/` folder remains denied direct HTTP access by `.htaccess`.
 
 ### E. Shared Checkout & Udhar Transaction (`config.php`)
-- `executeSaleTransaction($pdo, $items, $meta)` — Transaction engine used by `api_checkout.php` (POS), capturing `unit_cost`, `tax_amount`, `fbr_invoice_no`, `doctor_name`, `paid_amount`, `udhar_amount`, updating `customers.total_spent`/`udhar_balance`, and logging `Udhar` entries in `udhar_transactions`. The request-wide CSV lock serializes stock and balance changes.
+- `executeSaleTransaction($pdo, $items, $meta)` — Transaction engine used by `api_checkout.php` (POS), capturing `unit_cost`, `tax_amount`, `fbr_invoice_no`, `doctor_name`, `paid_amount`, `udhar_amount`, updating `customers.total_spent`/`udhar_balance`, and logging `Udhar` entries in `udhar_transactions`. InnoDB transactions, row locks, and the request-wide lock serialize stock and balance changes.
 
 ### F. Stable GitHub Release Updater (`includes/updater.php`)
 - `currentAppVersion()` reads the semantic version from `VERSION.txt`; `getLatestRelease($forceRefresh)` checks the public latest stable release in `jarwar1326-cmy/ZA-PharmaCare`, caching successful checks for six hours in the protected `database/.update-cache.json`.
@@ -107,9 +113,9 @@ Developer security keys and fresh-install bootstrap credentials are read from en
 
 ---
 
-## 4. Database Schema (CSV-backed SQLite query schema)
+## 4. Database Schema (MySQL/InnoDB)
 
-The 16-table schema is declared by `CsvBackedPDO::createSchema()` in `includes/csv_database.php`. Each table's current rows are stored in the matching `database/<table>.csv` file; CSV headers define the persistent columns. Full-table CSVs are managed through the Admin backup page. There is no runtime MySQL connection or MySQL schema file.
+The 16 application tables are declared by `MysqlBackedPDO::initializeSchema()` in `includes/mysql_database.php`; all use InnoDB and `utf8mb4_unicode_ci`. `za_schema_migrations` is internal schema-version metadata. MySQL is the only runtime source of truth; `data/*.csv` are generated reports, while legacy `database/*.csv` files are only retained as migration inputs until verified.
 
 1. **`users`** — `id`, `name`, `username` (UNIQUE), `password` (bcrypt hash), `role` (`Admin` | `POS Manager` | `Inventory Manager`), `profile_image` (optional uploaded photo path), `created_at`
 2. **`medicines`** — `id`, `name`, `generic_name`, `strength`, `manufacturer`, `category`, `batch_no`, `manufacturing_date`, `expiry_date`, `quantity`, `cost_price`, `selling_price`, `requires_rx`, `is_cold_chain`, `min_stock`, `created_at`
@@ -164,7 +170,7 @@ The 16-table schema is declared by `CsvBackedPDO::createSchema()` in `includes/c
 ## 6. Auto-Synchronized Project Structure & Symbols
 
 <!-- AUTO-STRUCTURE:START -->
-_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-18 11:15:59`._
+_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-20 11:59:44`._
 
 ### Directory Tree
 ```text
@@ -193,46 +199,15 @@ ZA-PharmaCare/
 │       ├── sweetalert2.all.min.js
 │       ├── tailwind.min.js
 │       └── theme.js
-├── data/
-│   ├── customers.csv
-│   ├── inventory.csv
-│   ├── pos.csv
-│   ├── purchases.csv
-│   ├── sales.csv
-│   ├── settings.csv
-│   └── udhar.csv
-├── database/
-│   ├── .htaccess
-│   ├── .update-cache.json
-│   ├── customers.csv
-│   ├── manufacturers.csv
-│   ├── medicine_order_requests.csv
-│   ├── medicines.csv
-│   ├── pharmacy_settings.csv
-│   ├── purchase_items.csv
-│   ├── purchases.csv
-│   ├── sale_items.csv
-│   ├── sales.csv
-│   ├── sales_returns.csv
-│   ├── security_logs.csv
-│   ├── stock_alert_dismissals.csv
-│   ├── suppliers.csv
-│   ├── system_security.csv
-│   ├── udhar_transactions.csv
-│   └── users.csv
 ├── includes/
-│   ├── csv_database.php
 │   ├── layout_bottom.php
 │   ├── layout_top.php
+│   ├── mysql_database.php
 │   └── updater.php
 ├── scripts/
-│   ├── migrate_mysql_to_csv.php
+│   ├── migrate_csv_to_mysql.php
 │   ├── package_release.py
 │   └── sync_skills.ps1
-├── uploads/
-│   ├── user_profiles/
-│   │   └── user_2_687316f85aa2705680843a56.png
-│   └── logo_1796908689.png
 ├── .gitignore
 ├── AGENTS.md
 ├── api_checkout.php
@@ -267,13 +242,13 @@ ZA-PharmaCare/
 | File | Auth Guard | Page Title | POST Actions / GET Params |
 | :--- | :--- | :--- | :--- |
 | `api_checkout.php` | `JSON Session + Lock` | `-` | JSON `POST` (`items`, `customer_name`, `payment_method`, `discount`) |
-| `backup.php` | `requireAdmin()` | `Database Backup & Excel Data` | POST: `sync_excel`, `restore_database`; GET: `download_csv`, `download_table`, `action` |
+| `backup.php` | `requireAdmin()` | `MySQL Backup & Excel Data` | POST: `sync_excel`, `restore_database`; GET: `download_csv`, `download_table`, `action` |
 | `config.php` | `Core Bootstrap` | `-` | - |
 | `customers.php` | `requireAdmin()` | `Customer Management` | POST: `add`, `edit`, `udhar_entry`, `delete_udhar_txn`, `clear_udhar`, `delete`; GET: `ajax_ledger`, `filter` |
 | `developer.php` | `requireLogin()` | `Developer Profile` | - |
-| `includes/csv_database.php` | `Partial` | `-` | - |
 | `includes/layout_bottom.php` | `Partial` | `-` | - |
 | `includes/layout_top.php` | `Partial` | `-` | - |
+| `includes/mysql_database.php` | `Partial` | `-` | - |
 | `includes/updater.php` | `Partial` | `-` | - |
 | `index.php` | `requireRole()` | `Dashboard` | - |
 | `install.php` | `Public` | `-` | POST (`csrf`, `pharmacy_name`, `tagline`, `phone`, `address`, `license_no`, `admin_name`, `username`, `password`, `password_confirm`, `accept_terms`, `accept_privacy`) |
@@ -289,7 +264,7 @@ ZA-PharmaCare/
 | `reports.php` | `requireAdmin()` | `Financial Reports` | GET: `date`, `period`, `export` |
 | `restock.php` | `requireRole()` | `Restock Inventory` | POST (`medicine_id`, `add_qty`, `batch_no`, `manufacturing_date`, `expiry_date`) |
 | `sales.php` | `requireAdmin()` | `Sales History & Transaction Log` | POST: `delete_sale`, `delete_selected`, `return_sale`; GET: `ajax_id`, `date`, `period`, `export` |
-| `scripts/migrate_mysql_to_csv.php` | `Public` | `-` | - |
+| `scripts/migrate_csv_to_mysql.php` | `Public` | `-` | - |
 | `settings.php` | `requireAdmin()` | `-` | POST: `update_own_password`, `check_updates`, `update_profile`, `update_branding`, `update_user_photo`, `add_user`, `change_user_password`, `update_role`, `delete_user`; GET: `tab` |
 | `unlock.php` | `Public` | `-` | GET: `token` |
 | `welcome.php` | `requireLogin()` | `-` | - |
@@ -320,22 +295,23 @@ ZA-PharmaCare/
 - `e($str)`
 
 ### Discovered Database Tables
-- `medicines` (`includes/csv_database.php`)
-- `sales_returns` (`includes/csv_database.php`)
-- `suppliers` (`includes/csv_database.php`)
-- `purchases` (`includes/csv_database.php`)
-- `customers` (`includes/csv_database.php`)
-- `pharmacy_settings` (`includes/csv_database.php`)
-- `manufacturers` (`includes/csv_database.php`)
-- `stock_alert_dismissals` (`includes/csv_database.php`)
-- `udhar_transactions` (`includes/csv_database.php`)
-- `medicine_order_requests` (`includes/csv_database.php`)
-- `security_logs` (`includes/csv_database.php`)
-- `sale_items` (`includes/csv_database.php`)
-- `sales` (`includes/csv_database.php`)
-- `users` (`includes/csv_database.php`)
-- `system_security` (`includes/csv_database.php`)
-- `purchase_items` (`includes/csv_database.php`)
+- `pharmacy_settings` (`includes/mysql_database.php`)
+- `sales_returns` (`includes/mysql_database.php`)
+- `suppliers` (`includes/mysql_database.php`)
+- `purchases` (`includes/mysql_database.php`)
+- `customers` (`includes/mysql_database.php`)
+- `medicines` (`includes/mysql_database.php`)
+- `manufacturers` (`includes/mysql_database.php`)
+- `stock_alert_dismissals` (`includes/mysql_database.php`)
+- `udhar_transactions` (`includes/mysql_database.php`)
+- `za_schema_migrations` (`includes/mysql_database.php`)
+- `medicine_order_requests` (`includes/mysql_database.php`)
+- `security_logs` (`includes/mysql_database.php`)
+- `sale_items` (`includes/mysql_database.php`)
+- `sales` (`includes/mysql_database.php`)
+- `users` (`includes/mysql_database.php`)
+- `system_security` (`includes/mysql_database.php`)
+- `purchase_items` (`includes/mysql_database.php`)
 <!-- AUTO-STRUCTURE:END -->
 
 ---
@@ -344,5 +320,5 @@ ZA-PharmaCare/
 
 1. **Bootstrap & Auth:** Start every new page with `require_once 'config.php';` followed by `requireLogin();` or `requireAdmin();`. For JSON APIs, check `system_security.is_locked` and `$_SESSION['user_id']` (see `api_checkout.php`).
 2. **Layout & Styling:** Wrap UI pages with `include 'includes/layout_top.php';` and `include 'includes/layout_bottom.php';` and follow [za_pharmacare_mobile_design_system.md](file:///c:/xampp/htdocs/ZA-PharmaCare/za_pharmacare_mobile_design_system.md). Keep all assets local under `assets/`.
-3. **Database & Excel Sync:** Add a new table/column to `CsvBackedPDO::createSchema()` and every corresponding canonical `database/*.csv` header; update CSV import/export compatibility and full backup/restore as needed. Call the relevant `sync*Excel($pdo)` helper after mutations.
+3. **Database & Excel Sync:** Add a table/column migration to `MysqlBackedPDO::initializeSchema()` in `includes/mysql_database.php`; update CSV table snapshot import/export and full backup/restore as needed. Call the relevant `sync*Excel($pdo)` helper after mutations.
 4. **Auto-Update `skills.md`:** Whenever a feature, file, table, or action is added or modified, update Sections 3–5 of `skills.md` and run `powershell -ExecutionPolicy Bypass -File scripts/sync_skills.ps1` (also triggered automatically on `git commit` via `.git/hooks/pre-commit`).

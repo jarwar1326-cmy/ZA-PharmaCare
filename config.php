@@ -10,8 +10,28 @@ define('DEV_COMPANY', 'ZA Software Solutions');
 define('DEV_MASTER_KEY', getenv('ZA_DEV_MASTER_KEY') ?: '');
 define('DEV_WEBHOOK_URL', getenv('ZA_DEV_WEBHOOK_URL') ?: '');
 
-require_once __DIR__ . '/includes/csv_database.php';
-$pdo = new CsvBackedPDO(__DIR__ . '/database');
+$databaseDirectory = __DIR__ . DIRECTORY_SEPARATOR . 'database';
+if (!is_dir($databaseDirectory) && !mkdir($databaseDirectory, 0755, true) && !is_dir($databaseDirectory)) {
+    throw new RuntimeException('Could not create the database folder.');
+}
+$databaseLock = fopen($databaseDirectory . DIRECTORY_SEPARATOR . '.database.lock', 'c');
+if ($databaseLock === false) {
+    throw new RuntimeException('Could not lock the database for this request.');
+}
+if (!flock($databaseLock, LOCK_EX)) {
+    fclose($databaseLock);
+    throw new RuntimeException('Could not lock the database for this request.');
+}
+register_shutdown_function(static function () use (&$databaseLock): void {
+    if (is_resource($databaseLock)) {
+        flock($databaseLock, LOCK_UN);
+        fclose($databaseLock);
+        $databaseLock = null;
+    }
+});
+
+require_once __DIR__ . '/includes/mysql_database.php';
+$pdo = new MysqlBackedPDO();
 
 foreach (['data', 'uploads'] as $directory) {
     $path = __DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $directory);

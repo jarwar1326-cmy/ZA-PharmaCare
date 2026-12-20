@@ -9,7 +9,7 @@ if (-not (Test-Path $skillsPath)) {
     exit 1
 }
 
-$ignoreDirs = @('.git', 'node_modules', 'vendor')
+$ignoreDirs = @('.git', 'node_modules', 'vendor', 'data', 'database', 'uploads')
 $ignoreFiles = @('Thumbs.db', '.DS_Store', '.database.lock')
 
 function Get-TreeLines {
@@ -17,7 +17,9 @@ function Get-TreeLines {
     $lines = @()
     $entries = Get-ChildItem -LiteralPath $Dir -Force | Where-Object {
         if ($_.PSIsContainer) { $ignoreDirs -notcontains $_.Name }
-        else { $ignoreFiles -notcontains $_.Name -and $_.Name -notlike '*.tmp' }
+        else {
+            $ignoreFiles -notcontains $_.Name -and $_.Name -notlike '*.tmp' -and $_.Name -notlike '.env*'
+        }
     } | Sort-Object @{Expression = { -not $_.PSIsContainer }}, Name
 
     for ($i = 0; $i -lt $entries.Count; $i++) {
@@ -101,9 +103,9 @@ $configContent = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8
 $funcMatches = [regex]::Matches($configContent, "(?m)^function\s+([a-zA-Z0-9_]+\([^)]*\))")
 $funcLines = ($funcMatches | ForEach-Object { "- ``$($_.Groups[1].Value)``" }) -join "`n"
 
-# 4. Scan database tables from the CSV-backed SQLite schema
+# 4. Scan database tables from the MySQL schema
 $tableSources = @{}
-foreach ($srcName in @('includes/csv_database.php')) {
+foreach ($srcName in @('includes/mysql_database.php')) {
     $srcPath = Join-Path $Root $srcName
     if (Test-Path $srcPath) {
         $srcRaw = Get-Content -LiteralPath $srcPath -Raw -Encoding UTF8

@@ -173,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header("Location: settings.php?tab=security"); exit;
         }
 
-        $chk = $pdo->prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE AND id != ?");
+        $chk = $pdo->prepare("SELECT id FROM users WHERE username = ? AND id != ?");
         $chk->execute([$newUsername, $userId]);
         if ($chk->fetch()) {
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Username is already taken!'];
@@ -296,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!in_array($role, ['Admin', 'POS Manager', 'Inventory Manager'], true)) {
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Select a valid user role.'];
         } else {
-            $chk = $pdo->prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE");
+            $chk = $pdo->prepare("SELECT id FROM users WHERE username = ?");
             $chk->execute([$uname]);
             if ($chk->fetch()) {
                 $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Username already exists!'];

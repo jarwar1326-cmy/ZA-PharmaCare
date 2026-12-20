@@ -2,6 +2,8 @@
 .env.*
 data/*.csv
 database/*.csv
+database/*.zip
+database/*.sql
 database/.database.lock
 database/*.tmp
 database/.update-cache.json

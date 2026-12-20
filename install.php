@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $requirements = [
     'PHP 8 or newer' => PHP_VERSION_ID >= 80000,
-    'PDO SQLite extension' => extension_loaded('pdo_sqlite'),
+    'PDO MySQL extension' => extension_loaded('pdo_mysql'),
     'ZIP extension (backup/restore)' => extension_loaded('zip'),
     'Database folder writable' => is_writable(__DIR__ . '/database'),
     'Uploads folder writable' => is_writable(__DIR__ . '/uploads'),

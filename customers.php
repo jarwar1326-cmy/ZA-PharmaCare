@@ -226,7 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $initialFilter = $_GET['filter'] ?? 'all';
-$customers = $pdo->query("SELECT * FROM customers ORDER BY name COLLATE NOCASE ASC, id DESC")->fetchAll();
+$customers = $pdo->query("SELECT * FROM customers ORDER BY LOWER(name) ASC, id DESC")->fetchAll();
 $totalUdhar = (float)$pdo->query("SELECT COALESCE(SUM(udhar_balance), 0) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $udharCount = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE udhar_balance > 0")->fetchColumn();
 $refillDueCount = (int)$pdo->query("SELECT COUNT(*) FROM customers WHERE next_refill_date IS NOT NULL AND next_refill_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)")->fetchColumn();

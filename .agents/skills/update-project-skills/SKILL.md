@@ -15,8 +15,8 @@ Keep `skills.md` accurate after any structural or feature change in `ZA-PharmaCa
 1. Inspect the modified or newly added files (PHP pages, `api_*.php`, `config.php`, `includes/`, `database/`, `assets/`).
 2. Update the narrative sections in `skills.md`:
    - **Section 2 (Environment & Configuration):** Add any new `ZA_*` environment variables.
-   - **Section 3 (Core Architecture & Subsystems):** Document new helpers, auth/security rules, or CSV sync functions.
-   - **Section 4 (Database Schema):** Document new tables or columns in `includes/csv_database.php::CsvBackedPDO::createSchema()` and their canonical CSV headers.
+   - **Section 3 (Core Architecture & Subsystems):** Document new helpers, auth/security rules, or Excel-compatible CSV sync functions.
+   - **Section 4 (Database Schema):** Document new MySQL tables or columns in `includes/mysql_database.php::MysqlBackedPDO::initializeSchema()` and keep the one-time CSV import/export format accurate.
    - **Section 5 (Pages, APIs & Feature Modules):** Add/update the route, auth guard, and GET/POST/JSON responsibilities.
 3. Run the deterministic structure scanner to refresh the auto-generated directory tree, route table, functions list, and tables list:
    ```powershell

@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $userInput = trim($_POST['username'] ?? '');
         $passInput = $_POST['password'] ?? '';
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ? COLLATE NOCASE LIMIT 1");
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ? LIMIT 1");
         $stmt->execute([$userInput]);
         $user = $stmt->fetch();
 

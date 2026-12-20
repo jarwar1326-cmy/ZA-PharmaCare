@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $entry = 'database/' . $table . '.csv';
                         $contents[$table . '.csv'] = $archive->getFromName($entry);
                         if ($contents[$table . '.csv'] === false) {
-                            if ($table === 'manufacturers') {
+                            if (in_array($table, ZA_OPTIONAL_IMPORT_TABLES, true)) {
                                 unset($contents[$table . '.csv']);
                                 continue;
                             }
@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->restoreCsvTables($contents);
                     try {
                         syncAllExcelFiles($pdo);
-                        $_SESSION['flash'] = ['type' => 'success', 'msg' => 'CSV database restored successfully.'];
+                        $_SESSION['flash'] = ['type' => 'success', 'msg' => 'MySQL database restored successfully.'];
                     } catch (Throwable $error) {
                         $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Database restored, but the business report CSV files could not be refreshed: ' . $error->getMessage()];
                     }
@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-$pageTitle = 'Database Backup & Excel Data';
+$pageTitle = 'MySQL Backup & Excel Data';
 $excelFiles = [
     'pos' => ['title' => 'POS Transactions', 'desc' => 'Itemized POS sales record', 'icon' => 'fa-cash-register'],
     'sales' => ['title' => 'Sales Invoices', 'desc' => 'Customer bills & medicines list', 'icon' => 'fa-file-invoice-dollar'],
@@ -123,14 +123,14 @@ include 'includes/layout_top.php';
   <div class="animate-fade-up box-indigo box-hover bg-white p-6 rounded-2xl space-y-5">
     <div class="flex items-center gap-3 border-b pb-4">
       <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-database"></i></div>
-      <div><h3 class="font-extrabold text-lg text-slate-800">CSV Database Backup</h3><p class="text-xs text-slate-400">Download or restore all database tables together.</p></div>
+      <div><h3 class="font-extrabold text-lg text-slate-800">MySQL Database Backup</h3><p class="text-xs text-slate-400">Download or restore all MySQL tables as CSV files.</p></div>
     </div>
     <a href="backup.php?action=download_database" class="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
-      <i class="fa-solid fa-download"></i> Download Full Database ZIP
+      <i class="fa-solid fa-download"></i> Download Full CSV Backup ZIP
     </a>
     <form method="POST" enctype="multipart/form-data" class="border-t pt-4 space-y-3">
       <input type="hidden" name="action" value="restore_database">
-      <label class="block text-xs font-bold text-slate-600 uppercase">Restore from a database ZIP backup</label>
+      <label class="block text-xs font-bold text-slate-600 uppercase">Restore MySQL tables from a CSV backup ZIP</label>
       <input type="file" name="database_file" accept=".zip" required class="w-full text-xs bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3">
       <button type="submit" onclick="return confirm('Restore every database table from this ZIP? Current data will be replaced.')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs transition">
         <i class="fa-solid fa-upload mr-1"></i> Upload &amp; Restore Database
@@ -140,14 +140,14 @@ include 'includes/layout_top.php';
 
   <div class="animate-fade-up delay-1 box-cyan box-hover bg-white p-6 rounded-2xl">
     <div class="flex justify-between items-center border-b pb-4 mb-4">
-      <div><h3 class="font-extrabold text-lg text-slate-800">Live Database Files (<code class="text-emerald-600">database/</code>)</h3><p class="text-xs text-slate-400">CSV tables are the primary data store; Excel can open them.</p></div>
+      <div><h3 class="font-extrabold text-lg text-slate-800">MySQL Tables</h3><p class="text-xs text-slate-400">Download an Excel-compatible CSV snapshot of each table.</p></div>
     </div>
     <div class="space-y-2 max-h-80 overflow-y-auto">
       <?php foreach ($databaseFiles as $table): ?>
         <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-table"></i></div>
-            <div><p class="font-bold text-sm text-slate-800"><?= e($table) ?>.csv</p><p class="text-[11px] text-slate-400">Primary table data</p></div>
+            <div><p class="font-bold text-sm text-slate-800"><?= e($table) ?>.csv</p><p class="text-[11px] text-slate-400">MySQL table snapshot</p></div>
           </div>
           <a href="backup.php?download_table=<?= e($table) ?>" class="bg-white border border-slate-200 hover:border-emerald-500 text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-file-excel mr-1"></i> Download</a>
         </div>
@@ -158,7 +158,7 @@ include 'includes/layout_top.php';
 
 <div class="animate-fade-up delay-2 box-emerald bg-white p-6 rounded-2xl mb-6">
   <div class="flex justify-between items-center border-b pb-4 mb-4">
-    <div><h3 class="font-extrabold text-lg text-slate-800">Business Reports (<code class="text-emerald-600">data/</code>)</h3><p class="text-xs text-slate-400">Derived, Excel-compatible exports from the CSV database.</p></div>
+    <div><h3 class="font-extrabold text-lg text-slate-800">Business Reports (<code class="text-emerald-600">data/</code>)</h3><p class="text-xs text-slate-400">Derived, Excel-compatible exports from MySQL.</p></div>
     <form method="POST"><input type="hidden" name="action" value="sync_excel"><button type="submit" class="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white px-3 py-1.5 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-rotate mr-1"></i> Refresh Reports</button></form>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

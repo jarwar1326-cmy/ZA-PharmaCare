@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $medicineId = (int)($_POST['medicine_id'] ?? 0);
         $expiryDate = trim($_POST['expiry_date'] ?? '');
         if ($medicineId > 0 && $expiryDate !== '') {
-            $stmt = $pdo->prepare("INSERT OR IGNORE INTO stock_alert_dismissals (medicine_id, expiry_date, dismissed_by) VALUES (?, ?, ?)");
+            $stmt = $pdo->prepare("INSERT IGNORE INTO stock_alert_dismissals (medicine_id, expiry_date, dismissed_by) VALUES (?, ?, ?)");
             $stmt->execute([$medicineId, $expiryDate, $_SESSION['user_name'] ?? 'User']);
             $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Expiry record removed from this alert page.'];
         }

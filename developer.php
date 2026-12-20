@@ -67,7 +67,7 @@ include 'includes/layout_top.php';
           <div class="box-hover rounded-xl border border-slate-200 bg-slate-50 p-4">
             <i class="fa-solid fa-database text-xl text-sky-700"></i>
             <h3 class="mt-2 font-bold text-slate-800">Data Architecture</h3>
-            <p class="mt-1 text-xs leading-5 text-slate-600">PDO, SQLite queries, CSV-backed storage and reporting.</p>
+            <p class="mt-1 text-xs leading-5 text-slate-600">PDO MySQL, InnoDB transactions, and Excel-compatible CSV reporting.</p>
           </div>
           <div class="box-hover rounded-xl border border-slate-200 bg-slate-50 p-4">
             <i class="fa-solid fa-cash-register text-xl text-emerald-700"></i>
