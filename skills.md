@@ -24,7 +24,7 @@
 ## 2. Environment & Configuration (`config.php`)
 
 Developer security keys and fresh-install bootstrap credentials are read from environment variables:
-MySQL connection values are read from `$_ENV` first, with `getenv()` as a fallback for PHP configurations that do not populate `$_ENV`.
+MySQL connection values are read from `$_ENV` first, with `getenv()` as a fallback for PHP configurations that do not populate `$_ENV`. Shared hosts without environment-variable configuration can use the ignored `database/db-config.php`; direct HTTP access to `database/` is denied.
 
 | Env Variable | Default | Purpose |
 | :--- | :--- | :--- |
@@ -91,7 +91,7 @@ MySQL connection values are read from `$_ENV` first, with `getenv()` as a fallba
   - `syncAllExcelFiles($pdo)` — Rebuilds all 7 report CSVs after a full database restore or manual sync in `backup.php`.
 
 ### D. MySQL Database (`includes/mysql_database.php`)
-- `MysqlBackedPDO` connects to MySQL with `ZA_DB_HOST`, `ZA_DB_NAME`, `ZA_DB_USER`, `ZA_DB_PASSWORD`, and optional `ZA_DB_PORT`; it creates the 16 InnoDB application tables and tracks schema version in `za_schema_migrations`.
+- `MysqlBackedPDO` connects to MySQL with `ZA_DB_HOST`, `ZA_DB_NAME`, `ZA_DB_USER`, `ZA_DB_PASSWORD`, and optional `ZA_DB_PORT`, falling back to the ignored `database/db-config.php` for shared hosting; it creates the 16 InnoDB application tables and tracks schema version in `za_schema_migrations`.
 - The request-wide lock in `database/.database.lock` is preserved, and stock-changing paths retain transaction boundaries and `SELECT ... FOR UPDATE` row locks.
 - `getTableNames()`, `exportTableCsv()`, and `restoreCsvTables()` preserve Admin table exports and ZIP restore. The seven business report files under `data/` continue to be regenerated from MySQL by `sync*Excel($pdo)`.
 - `scripts/migrate_csv_to_mysql.php --confirm` imports existing `database/*.csv` files only into an empty MySQL database, verifies imported row counts, and leaves source CSV files untouched. Do not remove those source files until the import has been verified and a full backup is available. The `database/` folder remains denied direct HTTP access by `.htaccess`.
@@ -171,7 +171,7 @@ The 16 application tables are declared by `MysqlBackedPDO::initializeSchema()` i
 ## 6. Auto-Synchronized Project Structure & Symbols
 
 <!-- AUTO-STRUCTURE:START -->
-_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-20 11:59:44`._
+_Last synced automatically by `scripts/sync_skills.ps1` on `2026-12-21 12:15:39`._
 
 ### Directory Tree
 ```text
@@ -246,6 +246,7 @@ ZA-PharmaCare/
 | `backup.php` | `requireAdmin()` | `MySQL Backup & Excel Data` | POST: `sync_excel`, `restore_database`; GET: `download_csv`, `download_table`, `action` |
 | `config.php` | `Core Bootstrap` | `-` | - |
 | `customers.php` | `requireAdmin()` | `Customer Management` | POST: `add`, `edit`, `udhar_entry`, `delete_udhar_txn`, `clear_udhar`, `delete`; GET: `ajax_ledger`, `filter` |
+| `database/db-config.example.php` | `Public` | `-` | - |
 | `developer.php` | `requireLogin()` | `Developer Profile` | - |
 | `includes/layout_bottom.php` | `Partial` | `-` | - |
 | `includes/layout_top.php` | `Partial` | `-` | - |

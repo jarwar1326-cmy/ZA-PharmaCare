@@ -22,17 +22,32 @@ class MysqlBackedPDO extends PDO
             throw new RuntimeException('The PDO MySQL extension is required. Enable pdo_mysql and restart PHP.');
         }
 
+        $localConfigPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'db-config.php';
+        $localConfig = [];
+        if (is_file($localConfigPath)) {
+            $loadedConfig = require $localConfigPath;
+            if (!is_array($loadedConfig)) {
+                throw new RuntimeException('database/db-config.php must return an array.');
+            }
+            $localConfig = $loadedConfig;
+        }
+
         $host = $_ENV['ZA_DB_HOST'] ?? getenv('ZA_DB_HOST');
         $database = $_ENV['ZA_DB_NAME'] ?? getenv('ZA_DB_NAME');
         $username = $_ENV['ZA_DB_USER'] ?? getenv('ZA_DB_USER');
         $password = $_ENV['ZA_DB_PASSWORD'] ?? getenv('ZA_DB_PASSWORD');
         $port = $_ENV['ZA_DB_PORT'] ?? getenv('ZA_DB_PORT');
+        $host = $host === false ? ($localConfig['host'] ?? false) : $host;
+        $database = $database === false ? ($localConfig['name'] ?? false) : $database;
+        $username = $username === false ? ($localConfig['user'] ?? false) : $username;
+        $password = $password === false ? ($localConfig['password'] ?? false) : $password;
+        $port = $port === false ? ($localConfig['port'] ?? false) : $port;
         $port = $port === false || $port === '' ? '3306' : $port;
 
         if ($host === false || trim($host) === ''
             || $database === false || trim($database) === ''
             || $username === false || trim($username) === '') {
-            throw new RuntimeException('Set ZA_DB_HOST, ZA_DB_NAME, and ZA_DB_USER in the PHP environment. ZA_DB_PASSWORD may be empty for a local account.');
+            throw new RuntimeException('Set ZA_DB_HOST, ZA_DB_NAME, and ZA_DB_USER in the PHP environment or database/db-config.php. ZA_DB_PASSWORD may be empty for a local account.');
         }
         if (!preg_match('/^[A-Za-z0-9.-]+$/', $host)
             || !preg_match('/^[A-Za-z0-9_]+$/', $database)

@@ -9,5 +9,6 @@ database/*.tmp
 database/.update-cache.json
 database/.updates/
 database/update-backups/
+database/db-config.php
 uploads/
 *.log

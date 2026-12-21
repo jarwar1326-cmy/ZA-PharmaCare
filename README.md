@@ -33,7 +33,7 @@ The application keeps a request-wide lock and uses MySQL transactions and row lo
 4. Create a dedicated MySQL account with access only to this database (do not use the MySQL root account for the website):
    `CREATE USER 'za_pharmacare_app'@'localhost' IDENTIFIED BY 'use-a-strong-password';`
    `GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON za_pharmacare.* TO 'za_pharmacare_app'@'localhost';`
-5. Configure `ZA_DB_HOST`, `ZA_DB_NAME`, `ZA_DB_USER`, `ZA_DB_PASSWORD`, and optionally `ZA_DB_PORT` in the PHP/Apache environment. Never put database credentials in Git or a publicly served PHP file. Restart Apache after changing environment variables.
+5. Configure `ZA_DB_HOST`, `ZA_DB_NAME`, `ZA_DB_USER`, `ZA_DB_PASSWORD`, and optionally `ZA_DB_PORT` in the PHP/Apache environment. On shared hosts that do not support custom environment variables, copy `database/db-config.example.php` to `database/db-config.php` and enter the values from the hosting control panel. `database/` is blocked from direct web access, and `database/db-config.php` is ignored by Git. Never commit real database credentials. Restart Apache after changing environment variables.
 6. To preserve existing local CSV records, configure the database variables and run `php scripts/migrate_csv_to_mysql.php --confirm` **before opening the app**. The importer refuses a non-empty MySQL database and leaves the CSV source files untouched.
 7. Give the web server write access to `database/`, `data/`, and `uploads/`, then open `http://localhost/ZA-PharmaCare/login.php`.
 
@@ -57,6 +57,8 @@ The updater checks only published stable releases in this GitHub repository. To 
 | `ZA_DEV_EMAIL` | Email address used for security-lock alerts. |
 | `ZA_DEV_PHONE` | WhatsApp contact used by the security-lock screen. |
 | `ZA_DEV_WEBHOOK_URL` | Optional webhook URL for security-lock notifications; supports the `{MSG}` placeholder. |
+
+For shared hosting, `database/db-config.example.php` shows the private config file format. Use the exact MySQL hostname, database name, username, and password displayed in the hosting control panel; do not assume the hostname is `localhost`.
 
 ## Data and backups
 
