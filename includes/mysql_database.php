@@ -22,11 +22,11 @@ class MysqlBackedPDO extends PDO
             throw new RuntimeException('The PDO MySQL extension is required. Enable pdo_mysql and restart PHP.');
         }
 
-        $host = getenv('ZA_DB_HOST');
-        $database = getenv('ZA_DB_NAME');
-        $username = getenv('ZA_DB_USER');
-        $password = getenv('ZA_DB_PASSWORD');
-        $port = getenv('ZA_DB_PORT');
+        $host = $_ENV['ZA_DB_HOST'] ?? getenv('ZA_DB_HOST');
+        $database = $_ENV['ZA_DB_NAME'] ?? getenv('ZA_DB_NAME');
+        $username = $_ENV['ZA_DB_USER'] ?? getenv('ZA_DB_USER');
+        $password = $_ENV['ZA_DB_PASSWORD'] ?? getenv('ZA_DB_PASSWORD');
+        $port = $_ENV['ZA_DB_PORT'] ?? getenv('ZA_DB_PORT');
         $port = $port === false || $port === '' ? '3306' : $port;
 
         if ($host === false || trim($host) === ''

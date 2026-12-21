@@ -24,6 +24,7 @@
 ## 2. Environment & Configuration (`config.php`)
 
 Developer security keys and fresh-install bootstrap credentials are read from environment variables:
+MySQL connection values are read from `$_ENV` first, with `getenv()` as a fallback for PHP configurations that do not populate `$_ENV`.
 
 | Env Variable | Default | Purpose |
 | :--- | :--- | :--- |
