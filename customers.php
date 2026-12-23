@@ -4,6 +4,62 @@ requireAdmin();
 $pageTitle = 'Customer Management';
 
 // AJAX Khata Ledger Loader
+if (isset($_GET['ajax_udhar_details'])) {
+    header('Content-Type: application/json');
+    $cid = (int)$_GET['ajax_udhar_details'];
+    if ($cid <= 0) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'Invalid customer.']);
+        exit;
+    }
+
+    $cStmt = $pdo->prepare("SELECT id, name, udhar_balance FROM customers WHERE id = ?");
+    $cStmt->execute([$cid]);
+    $cust = $cStmt->fetch();
+    if (!$cust) {
+        http_response_code(404);
+        echo json_encode(['success' => false, 'message' => 'Customer not found.']);
+        exit;
+    }
+
+    $invoiceStmt = $pdo->prepare("SELECT id, invoice_no, created_at, total_amount, paid_amount, udhar_amount FROM sales WHERE customer_id = ? AND udhar_amount > 0 ORDER BY id ASC");
+    $invoiceStmt->execute([$cid]);
+    $invoices = $invoiceStmt->fetchAll();
+    $invoiceIds = array_map(static fn(array $invoice): int => (int)$invoice['id'], $invoices);
+    $invoiceDebt = 0.0;
+    foreach ($invoices as &$invoice) {
+        $invoice['items'] = [];
+        $invoiceDebt += (float)$invoice['udhar_amount'];
+    }
+    unset($invoice);
+
+    if ($invoiceIds) {
+        $placeholders = implode(',', array_fill(0, count($invoiceIds), '?'));
+        $itemStmt = $pdo->prepare("SELECT sale_id, medicine_name, quantity, unit_price, total_price FROM sale_items WHERE sale_id IN ($placeholders) ORDER BY sale_id ASC, id ASC");
+        $itemStmt->execute($invoiceIds);
+        $invoiceIndexes = [];
+        foreach ($invoices as $index => $invoice) {
+            $invoiceIndexes[(int)$invoice['id']] = $index;
+        }
+        foreach ($itemStmt->fetchAll() as $item) {
+            $saleId = (int)$item['sale_id'];
+            $invoices[$invoiceIndexes[$saleId]]['items'][] = $item;
+        }
+    }
+
+    $manualStmt = $pdo->prepare("SELECT id, amount, note, recorded_by, created_at FROM udhar_transactions WHERE customer_id = ? AND txn_type = 'Udhar' AND sale_id IS NULL ORDER BY id DESC");
+    $manualStmt->execute([$cid]);
+    echo json_encode([
+        'success' => true,
+        'customer' => $cust,
+        'invoice_debt' => round($invoiceDebt, 2),
+        'manual_balance' => round(max(0, (float)$cust['udhar_balance'] - $invoiceDebt), 2),
+        'invoices' => $invoices,
+        'manual_entries' => $manualStmt->fetchAll()
+    ]);
+    exit;
+}
+
 if (isset($_GET['ajax_ledger'])) {
     header('Content-Type: application/json');
     $cid = (int)$_GET['ajax_ledger'];
@@ -59,6 +115,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $amount = round(max(0, (float)($_POST['amount'] ?? 0)), 2);
         $method = trim($_POST['payment_method'] ?? 'Cash') ?: 'Cash';
         $note = trim($_POST['note'] ?? '');
+        $medicineDetails = trim($_POST['medicine_details'] ?? '');
+        if ($txnType === 'Udhar' && $medicineDetails !== '') {
+            $note = 'Medicine/Syrup: ' . $medicineDetails . ($note !== '' ? ' | ' . $note : '');
+        }
         $recordedBy = $_SESSION['user_name'] ?? 'Admin';
 
         if ($cid <= 0 || $amount <= 0) {
@@ -78,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $amount = (float)$cust['udhar_balance'];
                     }
                     if ($amount <= 0) throw new Exception('This customer has zero outstanding debt.');
-                    $pdo->prepare("UPDATE customers SET udhar_balance = MAX(0, udhar_balance - ?) WHERE id = ?")->execute([$amount, $cid]);
+                    $pdo->prepare("UPDATE customers SET udhar_balance = GREATEST(0, udhar_balance - ?) WHERE id = ?")->execute([$amount, $cid]);
 
                     // Automatically settle pending Udhar sales OR create paid sales record so it appears in Sales History
                     $remaining = $amount;
@@ -95,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $remaining = round($remaining - $pUdhar, 2);
                         } else {
                             // Partial Vasooli: reduce pending Udhar invoice total/udhar and log received portion in Sales History
-                            $pdo->prepare("UPDATE sales SET total_amount = MAX(0, total_amount - ?), udhar_amount = MAX(0, udhar_amount - ?) WHERE id = ?")
+                            $pdo->prepare("UPDATE sales SET total_amount = GREATEST(0, total_amount - ?), udhar_amount = GREATEST(0, udhar_amount - ?) WHERE id = ?")
                                 ->execute([$remaining, $remaining, $pSale['id']]);
                             $vasInv = 'ZA-VAS-' . date('ymd') . '-' . random_int(100, 999);
                             $pdo->prepare("INSERT INTO sales (invoice_no, customer_id, customer_name, customer_phone, subtotal, discount, tax_amount, total_amount, paid_amount, udhar_amount, payment_method, sold_by) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?, ?)")
@@ -153,7 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $amt = (float)$txn['amount'];
 
                 if ($txn['txn_type'] === 'Udhar') {
-                    $pdo->prepare("UPDATE customers SET udhar_balance = MAX(0, udhar_balance - ?) WHERE id = ?")->execute([$amt, $cid]);
+                    $pdo->prepare("UPDATE customers SET udhar_balance = GREATEST(0, udhar_balance - ?) WHERE id = ?")->execute([$amt, $cid]);
                     if (!empty($txn['sale_id'])) {
                         $sStmt = $pdo->prepare("SELECT id, udhar_amount FROM sales WHERE id = ?");
                         $sStmt->execute([(int)$txn['sale_id']]);
@@ -373,6 +433,9 @@ include 'includes/layout_top.php';
           </td>
           <td class="px-4 py-3.5 text-center whitespace-nowrap space-x-1 no-print">
             <?php if ($udhar > 0): ?>
+              <button type="button" onclick='viewUdharDetails(<?= (int)$c["id"] ?>)' class="bg-[#E0F2FE] border border-sky-200 text-[#075985] hover:bg-[#0284C7] hover:text-white px-3 py-1.5 rounded-full text-xs font-bold transition" title="View medicines and outstanding Udhar details">
+                <i class="fa-solid fa-file-lines mr-1"></i> Details
+              </button>
               <button onclick='openUdharModal(<?= (int)$c["id"] ?>, "Payment", <?= json_encode($c["name"]) ?>, <?= $udhar ?>)'
                 class="bg-[#059669] hover:bg-[#065F46] text-white px-3 py-1.5 rounded-full text-xs font-bold transition" title="Receive Vasooli (Moves to Sales History)">
                 <i class="fa-solid fa-money-bill-wave mr-1"></i> Vasooli
@@ -505,6 +568,10 @@ include 'includes/layout_top.php';
           <option value="Cash">Cash</option><option value="EasyPaisa/JazzCash">EasyPaisa / JazzCash</option><option value="Card">Bank / Card</option>
         </select>
       </div>
+      <div id="uMedicineWrap">
+        <label class="block text-xs font-bold text-slate-500 mb-1">Medicine / Syrup Details (Optional)</label>
+        <input type="text" name="medicine_details" id="u_medicine_details" maxlength="500" placeholder="e.g. Paracetamol 500mg x 2, cough syrup x 1" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+      </div>
       <div>
         <label class="block text-xs font-bold text-slate-500 mb-1">Note / Reference</label>
         <input type="text" name="note" placeholder="e.g. Partial payment, slip #..." class="w-full border border-slate-300 rounded-xl px-3 py-2">
@@ -514,6 +581,21 @@ include 'includes/layout_top.php';
         <button type="submit" class="px-5 py-2 rounded-full bg-[#4F46E5] hover:bg-[#3730A3] text-white font-bold">Save Khata Entry</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Customer Outstanding Udhar Details Modal -->
+<div id="udharDetailsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+  <div class="bg-white rounded-2xl max-w-3xl w-full p-6 border border-slate-300 shadow-2xl max-h-[88vh] flex flex-col">
+    <div class="flex justify-between items-center border-b pb-3 mb-4">
+      <div>
+        <h3 id="udharDetailsTitle" class="font-extrabold text-lg text-slate-800">Outstanding Udhar Details</h3>
+        <p class="text-xs text-slate-500">Medicines and syrups on pending credit invoices</p>
+      </div>
+      <button type="button" onclick="document.getElementById('udharDetailsModal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div id="udharDetailsSummary" class="p-3 rounded-xl bg-rose-50 border border-rose-200 mb-3 text-sm"></div>
+    <div id="udharDetailsContent" class="space-y-3 overflow-y-auto flex-1 pr-1 text-xs"></div>
   </div>
 </div>
 
@@ -588,15 +670,103 @@ function openCustModal(mode, d = null) {
 }
 
 function toggleUdharMethod() {
-  document.getElementById('uMethodWrap').classList.toggle('hidden', document.getElementById('u_type').value === 'Udhar');
+  const isUdhar = document.getElementById('u_type').value === 'Udhar';
+  document.getElementById('uMethodWrap').classList.toggle('hidden', isUdhar);
+  document.getElementById('uMedicineWrap').classList.toggle('hidden', !isUdhar);
 }
 function openUdharModal(custId, type, name = '', due = '') {
   document.getElementById('u_type').value = type;
   if (custId) document.getElementById('u_customer').value = String(custId);
   document.getElementById('u_amount').value = due !== '' ? due : '';
+  document.getElementById('u_medicine_details').value = '';
   document.getElementById('uModalTitle').textContent = type === 'Payment' ? ('Receive Vasooli' + (name ? ' — ' + name : '')) : 'Add Manual Udhar Entry';
   toggleUdharMethod();
   document.getElementById('udharModal').classList.remove('hidden');
+}
+
+function escapeUdharDetailsHtml(value) {
+  const replacements = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'};
+  return String(value ?? '').replace(/[&<>"']/g, character => replacements[character]);
+}
+
+function formatUdharAmount(value) {
+  const amount = Number.parseFloat(value);
+  return Number.isFinite(amount) ? amount.toFixed(2) : '0.00';
+}
+
+async function viewUdharDetails(customerId) {
+  const modal = document.getElementById('udharDetailsModal');
+  const summary = document.getElementById('udharDetailsSummary');
+  const content = document.getElementById('udharDetailsContent');
+  document.getElementById('udharDetailsTitle').textContent = 'Outstanding Udhar Details';
+  summary.textContent = 'Loading outstanding balance...';
+  content.innerHTML = '';
+  modal.classList.remove('hidden');
+
+  try {
+    const response = await fetch('customers.php?ajax_udhar_details=' + encodeURIComponent(customerId));
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Could not load Udhar details.');
+    }
+
+    document.getElementById('udharDetailsTitle').textContent = data.customer.name + ' — Udhar Details';
+    summary.innerHTML = `
+      <div class="flex flex-wrap justify-between gap-2">
+        <span class="font-semibold text-slate-700">Total Outstanding: <b class="text-rose-700">Rs. ${formatUdharAmount(data.customer.udhar_balance)}</b></span>
+        <span class="text-slate-600">Pending invoice Udhar: Rs. ${formatUdharAmount(data.invoice_debt)}</span>
+        <span class="text-slate-600">Manual / opening Udhar: Rs. ${formatUdharAmount(data.manual_balance)}</span>
+      </div>`;
+
+    const invoiceCards = data.invoices.map(invoice => {
+      const itemRows = invoice.items.length
+        ? invoice.items.map(item => `
+          <tr class="border-t border-slate-100">
+            <td class="px-3 py-2 font-semibold text-slate-800">${escapeUdharDetailsHtml(item.medicine_name)}</td>
+            <td class="px-3 py-2 text-right">${escapeUdharDetailsHtml(item.quantity)}</td>
+            <td class="px-3 py-2 text-right">Rs. ${formatUdharAmount(item.unit_price)}</td>
+            <td class="px-3 py-2 text-right font-bold">Rs. ${formatUdharAmount(item.total_price)}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" class="px-3 py-3 text-center text-slate-500">No medicine line-items saved for this invoice.</td></tr>';
+
+      return `
+        <section class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="flex flex-wrap justify-between items-center gap-2 p-3 bg-slate-50">
+            <div>
+              <p class="font-extrabold text-slate-800">Invoice ${escapeUdharDetailsHtml(invoice.invoice_no)}</p>
+              <p class="text-slate-500">${escapeUdharDetailsHtml(invoice.created_at)}</p>
+            </div>
+            <p class="font-extrabold text-rose-700">Udhar Due: Rs. ${formatUdharAmount(invoice.udhar_amount)}</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead class="text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-2">Medicine / Syrup</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Unit Price</th><th class="px-3 py-2 text-right">Total</th></tr></thead>
+              <tbody>${itemRows}</tbody>
+            </table>
+          </div>
+        </section>`;
+    }).join('');
+
+    const manualEntries = data.manual_entries.length
+      ? `<section class="rounded-xl border border-amber-200 overflow-hidden">
+          <div class="p-3 bg-amber-50 font-extrabold text-amber-900">Manual / Opening Udhar Entries</div>
+          <div class="divide-y divide-slate-100">${data.manual_entries.map(entry => `
+            <div class="p-3 flex flex-wrap justify-between gap-2">
+              <div>
+                <p class="font-semibold text-slate-800">${escapeUdharDetailsHtml(entry.note || 'No medicine details were recorded.')}</p>
+                <p class="text-slate-500">${escapeUdharDetailsHtml(entry.created_at)} &bull; By ${escapeUdharDetailsHtml(entry.recorded_by)}</p>
+              </div>
+              <p class="font-bold text-amber-800">Recorded: Rs. ${formatUdharAmount(entry.amount)}</p>
+            </div>`).join('')}</div>
+        </section>`
+      : (Number.parseFloat(data.manual_balance) > 0
+        ? '<p class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">Manual/opening balance has no linked medicine details.</p>'
+        : '');
+
+    content.innerHTML = (invoiceCards || '<p class="p-4 rounded-xl bg-slate-50 text-center text-slate-500">No unpaid POS invoices for this customer.</p>') + manualEntries;
+  } catch (error) {
+    content.innerHTML = `<p class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">${escapeUdharDetailsHtml(error.message || 'Could not load Udhar details.')}</p>`;
+  }
 }
 
 function deleteTxn(txnId) {
@@ -618,20 +788,22 @@ async function viewKhata(cid) {
     : '';
   document.getElementById('kSummary').innerHTML = `<div><span class="text-slate-600 font-semibold">Pending Debt:</span> <b class="text-rose-700 text-base">Rs. ${bal.toFixed(2)}</b></div>${waBtn}`;
   document.getElementById('kList').innerHTML = data.transactions.length
-    ? data.transactions.map(t => `
-      <div class="p-3 rounded-xl border ${t.txn_type === 'Payment' ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} flex justify-between items-center gap-2">
+    ? data.transactions.map(t => {
+      const isPayment = t.txn_type === 'Payment';
+      const transactionId = Number.parseInt(t.id, 10);
+      return `
+      <div class="p-3 rounded-xl border ${isPayment ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} flex justify-between items-center gap-2">
         <div class="min-w-0 flex-1">
-          <p class="font-bold">${t.txn_type === 'Payment' ? 'Vasooli Received' : 'Udhar Added'} (${t.payment_method})</p>
-          <p class="text-slate-500">${t.note || '-'} &bull; By ${t.recorded_by}</p>
+          <p class="font-bold">${isPayment ? 'Vasooli Received' : 'Udhar Added'} (${escapeUdharDetailsHtml(t.payment_method)})</p>
+          <p class="text-slate-500">${escapeUdharDetailsHtml(t.note || '-')} &bull; By ${escapeUdharDetailsHtml(t.recorded_by)}</p>
         </div>
         <div class="text-right shrink-0">
-          <p class="font-extrabold ${t.txn_type === 'Payment' ? 'text-emerald-700' : 'text-rose-700'}">${t.txn_type === 'Payment' ? '-' : '+'} Rs. ${parseFloat(t.amount).toFixed(2)}</p>
-          <p class="text-[10px] text-slate-400">${t.created_at}</p>
+          <p class="font-extrabold ${isPayment ? 'text-emerald-700' : 'text-rose-700'}">${isPayment ? '-' : '+'} Rs. ${formatUdharAmount(t.amount)}</p>
+          <p class="text-[10px] text-slate-400">${escapeUdharDetailsHtml(t.created_at)}</p>
         </div>
-        <button type="button" onclick="deleteTxn(${t.id})" class="px-2 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-600 hover:bg-rose-600 hover:text-white" title="Delete Entry">
-          <i class="fa-solid fa-trash"></i>
-        </button>
-      </div>`).join('')
+        ${Number.isSafeInteger(transactionId) && transactionId > 0 ? `<button type="button" onclick="deleteTxn(${transactionId})" class="px-2 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-600 hover:bg-rose-600 hover:text-white" title="Delete Entry"><i class="fa-solid fa-trash"></i></button>` : ''}
+      </div>`;
+    }).join('')
     : '<p class="text-center text-slate-400 py-6">No Udhar transactions for this customer.</p>';
   document.getElementById('khataModal').classList.remove('hidden');
 }
