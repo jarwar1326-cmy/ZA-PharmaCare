@@ -237,11 +237,30 @@ foreach ($sales as $sale) {
     $salesGrossTotal += (float)$sale['total_amount'];
 }
 
-$itemsWhere = str_replace('WHERE ', 'JOIN sales s ON s.id = si.sale_id WHERE ', $whereSql);
-$itemsStmt = $pdo->prepare("SELECT si.sale_id, si.medicine_id, si.medicine_name, si.quantity, si.unit_price, si.total_price FROM sale_items si $itemsWhere");
+$itemsWhere = str_replace('WHERE ', 'JOIN sales s ON s.id = si.sale_id LEFT JOIN medicines m ON m.id = si.medicine_id WHERE ', $whereSql);
+$itemsStmt = $pdo->prepare("SELECT si.sale_id, si.medicine_id, si.medicine_name, si.quantity, si.unit_price, si.total_price, m.strength AS medicine_strength FROM sale_items si $itemsWhere");
 $itemsStmt->execute($queryParams);
 $itemsBySale = [];
 foreach ($itemsStmt->fetchAll() as $it) {
+    $rawName = trim((string)($it['medicine_name'] ?? ''));
+    $strength = trim((string)($it['medicine_strength'] ?? ''));
+    $displayName = $rawName;
+    if (preg_match('/^(.*?)\s*\(([^()]+)\)\s*$/u', $rawName, $parts)) {
+        $candidateName = trim($parts[1]);
+        $candidateStrength = trim($parts[2]);
+        if ($candidateName !== '' && ($strength !== '' || preg_match('/\d/i', $candidateStrength))) {
+            $displayName = $candidateName;
+            if ($strength === '') {
+                $strength = $candidateStrength;
+            }
+        }
+    } elseif ($strength === '') {
+        $details = medicineDisplayDetails(['name' => $rawName, 'strength' => '']);
+        $displayName = $details['name'];
+        $strength = $details['strength'];
+    }
+    $it['display_name'] = $displayName;
+    $it['display_strength'] = $strength;
     $itemsBySale[$it['sale_id']][] = $it;
 }
 
@@ -284,36 +303,36 @@ include 'includes/layout_top.php';
 </style>
 
 <!-- Top Search & Filter Bar -->
-<div class="no-print animate-fade-up bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-5 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
+<div class="no-print animate-fade-up box-indigo bg-white p-4 rounded-2xl mb-5 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
   <form method="GET" class="flex flex-wrap items-center gap-2.5 flex-1">
     <div class="relative flex-1 min-w-[220px] max-w-sm">
       <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
       <input type="text" id="saleSearch" onkeyup="filterSales()" placeholder="Search by customer name, invoice or product..."
-        class="w-full bg-white border-2 border-teal-500 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none">
+        class="w-full bg-[#F1F5F9] border border-[#CBD5E1] rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:bg-white focus:border-[#4F46E5]">
     </div>
 
-    <select name="period" onchange="this.form.requestSubmit()" class="bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-teal-800 shadow-sm">
+    <select name="period" onchange="this.form.requestSubmit()" class="bg-white border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#3730A3]">
       <option value="today" <?= $period === 'today' && $filterDate === '' ? 'selected' : '' ?>>Today</option>
       <option value="7days" <?= $period === '7days' && $filterDate === '' ? 'selected' : '' ?>>Last 7 Days</option>
       <option value="30days" <?= $period === '30days' && $filterDate === '' ? 'selected' : '' ?>>Last 30 Days</option>
       <option value="all" <?= $period === 'all' && $filterDate === '' ? 'selected' : '' ?>>All Dates</option>
     </select>
 
-    <input type="date" name="date" value="<?= e($filterDate) ?>" onchange="this.form.requestSubmit()" title="Exact Date" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs">
+    <input type="date" name="date" value="<?= e($filterDate) ?>" onchange="this.form.requestSubmit()" title="Exact Date" class="bg-[#F1F5F9] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs">
     <?php if ($filterDate !== ''): ?>
-      <a href="sales.php?period=30days" class="bg-slate-100 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold">Clear Date</a>
+      <a href="sales.php?period=30days" class="bg-[#F1F5F9] text-slate-700 px-3.5 py-2 rounded-full text-xs font-bold">Clear Date</a>
     <?php endif; ?>
   </form>
 
   <div class="flex flex-wrap items-center gap-2">
     <button type="button" onclick="confirmBulkDelete()" id="bulkDeleteBtn"
-      class="bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">
+      class="bg-[#FFE4E6] border border-rose-200 text-[#9F1239] hover:bg-[#E11D48] hover:text-white px-4 py-2.5 rounded-full text-xs font-bold transition">
       <i class="fa-solid fa-trash-can mr-1"></i> Delete Selected (<span id="selectedCount">0</span>)
     </button>
-    <a href="<?= e($excelUrl) ?>" class="bg-emerald-600 text-white hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold">
+    <a href="<?= e($excelUrl) ?>" class="bg-[#059669] hover:bg-[#065F46] text-white px-4 py-2.5 rounded-full text-xs font-bold transition">
       <i class="fa-solid fa-file-excel mr-1"></i> Excel
     </a>
-    <button type="button" onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white hover:text-white px-5 py-2.5 rounded-xl text-xs font-bold border border-slate-900 shadow">
+    <button type="button" onclick="window.print()" class="bg-[#4F46E5] hover:bg-[#3730A3] text-white px-5 py-2.5 rounded-full text-xs font-bold transition">
       <i class="fa-solid fa-print mr-1.5"></i> Print
     </button>
   </div>
@@ -322,21 +341,21 @@ include 'includes/layout_top.php';
 <!-- Detail Transaction Log Header -->
 <div class="animate-fade-up delay-1 flex flex-wrap justify-between items-center gap-2 mb-3">
   <div class="flex items-center gap-2.5">
-    <i class="fa-solid fa-list-ul text-teal-600 text-lg"></i>
-    <h3 class="font-extrabold text-slate-900 text-lg">Detail Transaction Log</h3>
-    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700"><?= count($sales) ?> records</span>
+    <i class="fa-solid fa-list-ul text-[#4F46E5] text-lg"></i>
+    <h3 class="font-bold text-slate-900 text-lg">Detail Transaction Log</h3>
+    <span class="text-xs font-bold px-3 py-0.5 rounded-full bg-[#EEF2FF] border border-[#C7D2FE] text-[#3730A3]"><?= count($sales) ?> records</span>
   </div>
   <p class="text-xs text-slate-500">
-    <?= e($dateLabel) ?> &bull; Gross: <b>Rs. <?= number_format($salesGrossTotal, 0) ?></b> &bull;
-    Refunds: <b class="text-rose-600">Rs. <?= number_format($refundsTotal, 0) ?></b> &bull;
-    Net Paid Sales: <b class="text-teal-700">Rs. <?= number_format($salesTotal, 0) ?></b>
+    <?= e($dateLabel) ?> &bull; Gross: <b class="font-mono">Rs. <?= number_format($salesGrossTotal, 0) ?></b> &bull;
+    Refunds: <b class="text-[#E11D48] font-mono">Rs. <?= number_format($refundsTotal, 0) ?></b> &bull;
+    Net Paid Sales: <b class="text-[#059669] font-mono">Rs. <?= number_format($salesTotal, 0) ?></b>
   </p>
 </div>
 
 <!-- Detail Transaction Table -->
-<div id="salesReport" class="animate-fade-up delay-1 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+<div id="salesReport" class="animate-fade-up delay-1 bg-white rounded-2xl border border-[#CBD5E1] overflow-hidden">
   <div class="hidden print:block text-center p-5 border-b border-slate-200">
-    <h1 class="text-2xl font-extrabold"><?= e($pharmacy['pharmacy_name']) ?></h1>
+    <h1 class="text-2xl font-bold"><?= e($pharmacy['pharmacy_name']) ?></h1>
     <p class="text-xs"><?= e($pharmacy['address']) ?> | Phone: <?= e($pharmacy['phone']) ?> | Lic: <?= e($pharmacy['license_no'] ?? 'DRAP-LHR-001') ?></p>
     <h2 class="text-lg font-bold mt-2">Detail Transaction Log — <?= e($dateLabel) ?></h2>
     <p class="text-xs">Generated: <?= date('d M Y, h:i A') ?></p>
@@ -344,13 +363,14 @@ include 'includes/layout_top.php';
 
   <div class="overflow-x-auto">
     <table class="w-full text-left text-[11px]">
-      <thead style="background: linear-gradient(90deg, #0f766e, #115e59);" class="text-white uppercase text-[10px] font-extrabold tracking-wide">
+      <thead style="background: #1e1b4b;" class="text-white uppercase text-[10px] font-bold tracking-wide">
         <tr>
           <th class="p-2 w-8 no-print"><input type="checkbox" id="selectAllRows" onclick="toggleAllRows(this.checked)" class="rounded"></th>
           <th class="p-2">SR #</th>
           <th class="p-2">DATE &amp; TIME</th>
           <th class="p-2">CUSTOMER</th>
           <th class="p-2">PRODUCT</th>
+          <th class="p-2 text-center">STRENGTH</th>
           <th class="p-2 text-right">AMOUNT</th>
           <th class="p-2 text-center">QTY</th>
           <th class="p-2 text-right">DISCOUNT</th>
@@ -370,13 +390,13 @@ include 'includes/layout_top.php';
           $saleNet = (float)$s['total_amount'] - $saleRefund;
           $paidAmt = (float)($s['paid_amount'] ?? $s['total_amount']);
         ?>
-          <tr class="sale-row hover:bg-teal-700 transition">
+          <tr class="sale-row hover:bg-[#EEF2FF] transition">
             <td class="p-2 no-print"><input type="checkbox" class="row-check rounded" value="<?= (int)$s['id'] ?>" onchange="updateSelectedCount()"></td>
             <td class="p-2 font-mono font-bold text-slate-500"><?= $idx + 1 ?></td>
             <td class="p-2 whitespace-nowrap text-slate-700 font-medium">
               <?= date('j M Y,', strtotime($s['created_at'])) ?><br>
-              <span class="text-slate-500"><?= date('H:i', strtotime($s['created_at'])) ?></span>
-              <span class="block text-[10px] font-mono text-teal-700 font-bold"><?= e($s['invoice_no']) ?></span>
+              <span class="text-slate-500 font-mono"><?= date('H:i', strtotime($s['created_at'])) ?></span>
+              <span class="block text-[10px] font-mono text-[#4F46E5] font-bold"><?= e($s['invoice_no']) ?></span>
             </td>
             <td class="p-2">
               <p class="italic font-semibold text-slate-700"><?= e($s['customer_name']) ?></p>
@@ -386,80 +406,93 @@ include 'includes/layout_top.php';
               <div class="space-y-1 max-w-[180px]">
                 <?php if ($sItems): foreach ($sItems as $it): $returnedQty = (int)($it['returned_quantity'] ?? 0); ?>
                   <div class="border-b border-slate-100 pb-1 last:border-b-0 last:pb-0">
-                    <span class="font-bold text-slate-800"><?= e($it['medicine_name']) ?></span>
-                    <?php if ($returnedQty > 0): ?><span class="block text-[9px] text-rose-600 font-semibold">Returned: <?= $returnedQty ?></span><?php endif; ?>
+                    <span class="font-bold text-slate-800"><?= e($it['display_name'] ?? $it['medicine_name']) ?></span>
+                    <?php if ($returnedQty > 0): ?><span class="block text-[9px] text-[#E11D48] font-semibold">Returned: <?= $returnedQty ?></span><?php endif; ?>
                   </div>
                 <?php endforeach; else: ?>
                   <span class="text-slate-400 italic">No items</span>
                 <?php endif; ?>
               </div>
             </td>
+            <td class="p-2 text-center whitespace-nowrap">
+              <div class="space-y-1">
+                <?php if ($sItems): foreach ($sItems as $it): $itemStrength = trim((string)($it['display_strength'] ?? '')); ?>
+                  <div class="border-b border-slate-100 pb-1 last:border-b-0 last:pb-0">
+                    <?php if ($itemStrength !== ''): ?>
+                      <span class="inline-block px-2 py-0.5 rounded-full bg-[#CFFAFE] text-[#155E75] text-[10px] font-bold font-mono"><?= e($itemStrength) ?></span>
+                    <?php else: ?>
+                      <span class="text-slate-400 font-mono">-</span>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; endif; ?>
+              </div>
+            </td>
             <td class="p-2 text-right whitespace-nowrap">
               <div class="space-y-1">
                 <?php if ($sItems): foreach ($sItems as $it): ?>
-                  <div class="font-bold text-purple-700 border-b border-slate-100 pb-1 last:border-b-0 last:pb-0">Rs.<?= number_format((float)$it['unit_price'], 2) ?></div>
+                  <div class="font-mono font-bold text-[#7C3AED] border-b border-slate-100 pb-1 last:border-b-0 last:pb-0">Rs.<?= number_format((float)$it['unit_price'], 2) ?></div>
                 <?php endforeach; endif; ?>
               </div>
             </td>
             <td class="p-2 text-center whitespace-nowrap">
               <div class="space-y-1">
                 <?php if ($sItems): foreach ($sItems as $it): ?>
-                  <div class="font-bold text-teal-700 border-b border-slate-100 pb-1 last:border-b-0 last:pb-0"><?= (int)$it['quantity'] ?></div>
+                  <div class="font-mono font-bold text-[#0E7490] border-b border-slate-100 pb-1 last:border-b-0 last:pb-0"><?= (int)$it['quantity'] ?></div>
                 <?php endforeach; endif; ?>
               </div>
             </td>
-            <td class="p-2 text-right font-bold text-rose-700 whitespace-nowrap">
+            <td class="p-2 text-right font-mono font-bold text-[#E11D48] whitespace-nowrap">
               Rs.<?= number_format((float)($s['discount'] ?? 0), 2) ?>
             </td>
-            <td class="p-2 font-extrabold text-slate-900 whitespace-nowrap text-right">
+            <td class="p-2 font-mono font-bold text-slate-900 whitespace-nowrap text-right">
               Rs.<?= number_format($saleNet, 0) ?>
-              <?php if ($saleRefund > 0): ?><span class="block text-[10px] text-rose-600 font-semibold">Refund: Rs.<?= number_format($saleRefund, 0) ?></span><?php endif; ?>
+              <?php if ($saleRefund > 0): ?><span class="block text-[10px] text-[#E11D48] font-semibold">Refund: Rs.<?= number_format($saleRefund, 0) ?></span><?php endif; ?>
             </td>
-            <td class="p-2 font-extrabold text-emerald-600 whitespace-nowrap text-right">
+            <td class="p-2 font-mono font-bold text-[#059669] whitespace-nowrap text-right">
               Rs.<?= number_format($paidAmt, 0) ?>
             </td>
             <td class="p-2">
-              <span class="payment-method-badge inline-block px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold uppercase text-slate-600">
+              <span class="payment-method-badge inline-block px-2.5 py-1 rounded-full border border-[#CBD5E1] bg-[#F1F5F9] text-[10px] font-bold uppercase text-slate-700">
                 <?= e(strtoupper($s['payment_method'])) ?>
               </span>
             </td>
             <td class="p-2 text-slate-500">
               <?php if (!empty($s['doctor_name'])): ?><div>Dr. <?= e($s['doctor_name']) ?></div><?php endif; ?>
-              <?php if ($sRets): ?><div class="text-rose-600 font-semibold">Has Return(s)</div><?php endif; ?>
+              <?php if ($sRets): ?><div class="text-[#E11D48] font-semibold">Has Return(s)</div><?php endif; ?>
               <?php if (empty($s['doctor_name']) && !$sRets): ?><span class="text-slate-400">By <?= e($s['sold_by']) ?></span><?php endif; ?>
             </td>
             <td class="p-2 whitespace-nowrap">
               <?php if ($sRets && $saleNet <= 0): ?>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">REFUNDED</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] border border-amber-200">REFUNDED</span>
               <?php else: ?>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-300"><i class="fa-solid fa-check"></i> PAID</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#D1FAE5] text-[#065F46] border border-emerald-200"><i class="fa-solid fa-check"></i> PAID</span>
               <?php endif; ?>
             </td>
             <td class="p-2 text-center whitespace-nowrap no-print">
               <div class="inline-flex items-center gap-1.5">
                 <?php if ($sItems): ?>
                   <button type="button" onclick='openReturnModal(<?= (int)$s["id"] ?>, <?= json_encode($s["invoice_no"]) ?>, <?= json_encode($sItems, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
-                    class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-600 hover:text-white inline-flex items-center justify-center" title="Sales Return / Refund">
+                    class="w-7 h-7 rounded-lg bg-[#FEF3C7] border border-amber-200 text-[#92400E] hover:bg-[#B45309] hover:text-white inline-flex items-center justify-center transition" title="Sales Return / Refund">
                     <i class="fa-solid fa-rotate-left text-[11px]"></i>
                   </button>
                 <?php endif; ?>
                 <button type="button" onclick="viewInvoice(<?= (int)$s['id'] ?>)"
-                  class="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 hover:bg-teal-600 hover:text-white inline-flex items-center justify-center" title="Print Receipt">
+                  class="w-7 h-7 rounded-lg bg-[#CFFAFE] border border-cyan-200 text-[#155E75] hover:bg-[#0E7490] hover:text-white inline-flex items-center justify-center transition" title="Print Receipt">
                   <i class="fa-solid fa-print text-[11px]"></i>
                 </button>
                 <button type="button" onclick="viewInvoice(<?= (int)$s['id'] ?>)"
-                  class="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 hover:bg-purple-600 hover:text-white inline-flex items-center justify-center" title="View Details">
+                  class="w-7 h-7 rounded-lg bg-[#F3E8FF] border border-violet-200 text-[#5B21B6] hover:bg-[#7C3AED] hover:text-white inline-flex items-center justify-center transition" title="View Details">
                   <i class="fa-solid fa-file-lines text-[11px]"></i>
                 </button>
                 <button type="button" onclick="confirmDeleteSale(<?= (int)$s['id'] ?>, '<?= e($s['invoice_no']) ?>')"
-                  class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white inline-flex items-center gap-1 text-[11px] font-bold" title="Delete Sale">
+                  class="px-2.5 py-1.5 rounded-full bg-[#FFE4E6] border border-rose-200 text-[#9F1239] hover:bg-[#E11D48] hover:text-white inline-flex items-center gap-1 text-[11px] font-bold transition" title="Delete Sale">
                   <i class="fa-solid fa-trash"></i> Delete
                 </button>
               </div>
             </td>
           </tr>
         <?php endforeach; ?>
-        <?php if (empty($sales)): ?><tr><td colspan="14" class="p-8 text-center text-slate-400">No paid sales found for <?= e($dateLabel) ?>.</td></tr><?php endif; ?>
+        <?php if (empty($sales)): ?><tr><td colspan="15" class="p-8 text-center text-slate-400">No paid sales found for <?= e($dateLabel) ?>.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>
@@ -509,8 +542,8 @@ include 'includes/layout_top.php';
     </button>
     <div id="invoiceBody" class="text-sm space-y-2"></div>
     <div class="flex gap-2 mt-5 no-print">
-      <button onclick="window.print()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white hover:text-white py-2.5 rounded-xl font-bold">Print</button>
-      <button onclick="document.getElementById('invoiceModal').classList.add('hidden')" class="flex-1 bg-slate-200 hover:bg-slate-300 py-2.5 rounded-xl font-bold">Close</button>
+      <button onclick="window.print()" class="flex-1 bg-[#4F46E5] hover:bg-[#3730A3] text-white py-2.5 rounded-full font-bold transition">Print</button>
+      <button onclick="document.getElementById('invoiceModal').classList.add('hidden')" class="flex-1 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-slate-700 py-2.5 rounded-full font-bold transition">Close</button>
     </div>
   </div>
 </div>
@@ -611,7 +644,7 @@ async function viewInvoice(id) {
   document.getElementById('invoiceBody').innerHTML = `
     <div class="text-center border-b border-dashed border-slate-300 pb-3 mb-2">
       ${logoHtml}
-      <h2 class="text-xl font-extrabold text-emerald-700">${escapeHtml(PHARMACY.name)}</h2>
+      <h2 class="text-xl font-bold text-[#4F46E5]">${escapeHtml(PHARMACY.name)}</h2>
       <p class="text-[11px] text-slate-500">${escapeHtml(PHARMACY.address)}</p>
       <p class="text-[11px] font-semibold text-slate-600"><i class="fa-solid fa-phone text-[10px]"></i> ${escapeHtml(PHARMACY.phone)} &bull; Lic: ${escapeHtml(PHARMACY.license)}</p>
       <div class="mt-2 pt-2 border-t border-slate-100 text-xs flex justify-between"><span>Inv: <b>${escapeHtml(sale.invoice_no)}</b></span><span>${escapeHtml(sale.created_at)}</span></div>
@@ -628,7 +661,7 @@ async function viewInvoice(id) {
       <div class="flex justify-between text-slate-600"><span>Subtotal</span><span>Rs. ${parseFloat(sale.subtotal).toFixed(2)}</span></div>
       <div class="flex justify-between text-slate-600"><span>Discount</span><span>- Rs. ${parseFloat(sale.discount).toFixed(2)}</span></div>
       ${parseFloat(sale.tax_amount || 0) > 0 ? `<div class="flex justify-between text-slate-600"><span>Tax</span><span>+ Rs. ${parseFloat(sale.tax_amount).toFixed(2)}</span></div>` : ''}
-      <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1.5 border-t"><span>Total Paid</span><span class="text-emerald-700">Rs. ${parseFloat(sale.total_amount).toFixed(2)}</span></div>
+      <div class="flex justify-between text-base font-bold text-slate-900 pt-1.5 border-t"><span>Total Paid</span><span class="text-[#4F46E5] font-mono">Rs. ${parseFloat(sale.total_amount).toFixed(2)}</span></div>
     </div>
     ${returnsHtml}`;
   document.getElementById('invoiceModal').classList.remove('hidden');

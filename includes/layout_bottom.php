@@ -11,18 +11,18 @@
     $devPhoneDisplay = DEV_PHONE ?: trim((string)($pharmacy['phone'] ?? ''));
     $waFooterDigits = preg_replace('/[^0-9]/', '', (string)$devPhoneDisplay);
     ?>
-    <footer class="app-footer no-print mt-auto border-t border-slate-200 bg-white/80 py-5 px-4 text-center text-xs text-slate-500">
+    <footer class="app-footer no-print mt-auto border-t border-[#CBD5E1] bg-white py-5 px-4 text-center text-xs text-[#475569]">
       <div class="max-w-4xl mx-auto space-y-2">
         <div class="flex flex-wrap items-center justify-center gap-3 font-semibold text-slate-600">
-          <a href="developer.php" class="hover:text-teal-700 transition">About Developer</a>
+          <a href="developer.php" class="hover:text-[#4F46E5] transition">About Developer</a>
           <span class="text-slate-300">|</span>
-          <button type="button" onclick="document.getElementById('licenseModal').classList.remove('hidden')" class="hover:text-teal-700 transition">Software License</button>
+          <button type="button" onclick="document.getElementById('licenseModal').classList.remove('hidden')" class="hover:text-[#4F46E5] transition">Software License</button>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-500">
-          <span>Software by <b class="text-teal-700 font-bold"><?= e(DEV_COMPANY) ?> | <?= e($devNameFooter) ?></b></span>
+          <span>Software by <b class="text-[#4F46E5] font-bold"><?= e(DEV_COMPANY) ?> | <?= e($devNameFooter) ?></b></span>
           <span class="text-slate-300">|</span>
-          <a href="https://wa.me/<?= e($waFooterDigits) ?>" target="_blank" class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-emerald-700">
-            <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
+          <a href="https://wa.me/<?= e($waFooterDigits) ?>" target="_blank" class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-[#059669]">
+            <i class="fa-brands fa-whatsapp text-[#059669] text-sm"></i>
             <span><?= e($devPhoneDisplay) ?></span>
           </a>
           <span class="text-slate-300">|</span>
@@ -33,10 +33,10 @@
 
     <!-- Software License Modal -->
     <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-300 shadow-2xl text-left">
-        <div class="flex justify-between items-center border-b pb-3 mb-4">
-          <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-shield-halved text-indigo-600 mr-1.5"></i> Software License</h3>
-          <button type="button" onclick="document.getElementById('licenseModal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-[#CBD5E1] shadow-xl text-left">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+          <h3 class="font-bold text-base text-slate-800"><i class="fa-solid fa-shield-halved text-[#4F46E5] mr-1.5"></i> Software License</h3>
+          <button type="button" onclick="document.getElementById('licenseModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
         </div>
         <div class="space-y-2.5 text-xs text-slate-600">
           <p><b class="text-slate-800">Licensed To:</b> <?= e($pharmacy['pharmacy_name']) ?></p>
@@ -49,57 +49,80 @@
     </div>
   </div>
   <?php
-  $mobileMorePages = isAdmin() || isInventoryManager();
   $mobileMoreActivePages = isAdmin()
-      ? ['restock.php', 'sales.php', 'low_stock.php', 'customers.php', 'manufacturers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php']
-      : ['restock.php', 'low_stock.php', 'manufacturers.php'];
+      ? ['restock.php', 'sales.php', 'low_stock.php', 'manufacturers.php', 'purchases.php', 'reports.php', 'backup.php', 'privacy.php', 'developer.php', 'settings.php']
+      : (isInventoryManager()
+          ? ['manufacturers.php', 'privacy.php', 'developer.php', 'settings.php']
+          : ['privacy.php', 'developer.php', 'settings.php']);
   $mobileMoreIsActive = in_array($currentPage, $mobileMoreActivePages, true);
-  $mobileNavColumns = isAdmin() ? 4 : (isInventoryManager() ? 3 : 2);
+  $mobileNavColumns = (isAdmin() || isInventoryManager()) ? 5 : 3;
   ?>
   <nav class="mobile-navigation no-print" aria-label="Primary navigation" style="grid-template-columns: repeat(<?= $mobileNavColumns ?>, minmax(0, 1fr));">
-    <a href="index.php" class="<?= $currentPage === 'index.php' ? 'is-current' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?>>
-      <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
-    </a>
-    <?php if (isAdmin() || isPosManager()): ?>
-    <a href="pos.php" class="<?= $currentPage === 'pos.php' ? 'is-current' : '' ?>" <?= $currentPage === 'pos.php' ? 'aria-current="page"' : '' ?>>
-      <i class="fa-solid fa-cash-register"></i><span>POS</span>
-    </a>
+    <?php if (isAdmin()): ?>
+      <a href="pos.php" class="<?= $currentPage === 'pos.php' ? 'is-current' : '' ?>" <?= $currentPage === 'pos.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-cash-register"></i><span>POS</span>
+      </a>
+      <a href="inventory.php" class="<?= $currentPage === 'inventory.php' ? 'is-current' : '' ?>" <?= $currentPage === 'inventory.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-pills"></i><span>Inventory</span>
+      </a>
+      <div class="mobile-center-slot">
+        <a href="index.php" class="mobile-center-fab <?= $currentPage === 'index.php' ? 'is-current' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?> aria-label="Dashboard">
+          <i class="fa-solid fa-chart-pie"></i>
+        </a>
+        <span class="mobile-center-label">Dashboard</span>
+      </div>
+      <a href="customers.php" class="<?= $currentPage === 'customers.php' ? 'is-current' : '' ?>" <?= $currentPage === 'customers.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-users"></i><span>Khata</span>
+      </a>
+    <?php elseif (isInventoryManager()): ?>
+      <a href="inventory.php" class="<?= $currentPage === 'inventory.php' ? 'is-current' : '' ?>" <?= $currentPage === 'inventory.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-pills"></i><span>Inventory</span>
+      </a>
+      <a href="restock.php" class="<?= $currentPage === 'restock.php' ? 'is-current' : '' ?>" <?= $currentPage === 'restock.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-boxes-stacked"></i><span>Restock</span>
+      </a>
+      <div class="mobile-center-slot">
+        <a href="index.php" class="mobile-center-fab <?= $currentPage === 'index.php' ? 'is-current' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?> aria-label="Dashboard">
+          <i class="fa-solid fa-chart-pie"></i>
+        </a>
+        <span class="mobile-center-label">Dashboard</span>
+      </div>
+      <a href="low_stock.php" class="<?= $currentPage === 'low_stock.php' ? 'is-current' : '' ?>" <?= $currentPage === 'low_stock.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-bell"></i><span>Alerts</span>
+      </a>
+    <?php else: ?>
+      <a href="pos.php" class="<?= $currentPage === 'pos.php' ? 'is-current' : '' ?>" <?= $currentPage === 'pos.php' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-cash-register"></i><span>POS</span>
+      </a>
+      <div class="mobile-center-slot">
+        <a href="index.php" class="mobile-center-fab <?= $currentPage === 'index.php' ? 'is-current' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?> aria-label="Dashboard">
+          <i class="fa-solid fa-chart-pie"></i>
+        </a>
+        <span class="mobile-center-label">Dashboard</span>
+      </div>
     <?php endif; ?>
-    <?php if (isAdmin() || isInventoryManager()): ?>
-    <a href="inventory.php" class="<?= $currentPage === 'inventory.php' ? 'is-current' : '' ?>" <?= $currentPage === 'inventory.php' ? 'aria-current="page"' : '' ?>>
-      <i class="fa-solid fa-pills"></i><span>Inventory</span>
-    </a>
-    <?php endif; ?>
-    <?php if ($mobileMorePages): ?>
+
     <div class="mobile-more-wrap">
       <button type="button" id="mobileMoreButton" class="mobile-more-button <?= $mobileMoreIsActive ? 'is-current' : '' ?>" aria-controls="mobileMoreMenu" aria-expanded="false">
         <i class="fa-solid fa-ellipsis"></i><span>More</span>
       </button>
       <div id="mobileMoreMenu" class="mobile-more-menu hidden">
-        <?php if (canManageInventory()): ?>
-        <a href="restock.php" class="<?= $currentPage === 'restock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-boxes-stacked w-4 text-center"></i><span>Restock Inventory</span></a>
-        <?php endif; ?>
         <?php if (isAdmin()): ?>
-        <a href="sales.php" class="<?= $currentPage === 'sales.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i><span>Sales History</span></a>
+          <a href="restock.php" class="<?= $currentPage === 'restock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-boxes-stacked w-4 text-center"></i><span>Restock Inventory</span></a>
+          <a href="sales.php" class="<?= $currentPage === 'sales.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i><span>Sales History</span></a>
+          <a href="low_stock.php" class="<?= $currentPage === 'low_stock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-bell w-4 text-center"></i><span>Low / New Stock</span></a>
+          <a href="manufacturers.php" class="<?= $currentPage === 'manufacturers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-industry w-4 text-center"></i><span>Manufacturers</span></a>
+          <a href="purchases.php" class="<?= $currentPage === 'purchases.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-truck-ramp-box w-4 text-center"></i><span>Suppliers &amp; PO</span></a>
+          <a href="reports.php" class="<?= $currentPage === 'reports.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-chart-line w-4 text-center"></i><span>Reports &amp; Profit</span></a>
+          <a href="backup.php" class="<?= $currentPage === 'backup.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-database w-4 text-center"></i><span>Backup &amp; Excel</span></a>
+        <?php elseif (isInventoryManager()): ?>
+          <a href="manufacturers.php" class="<?= $currentPage === 'manufacturers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-industry w-4 text-center"></i><span>Manufacturers</span></a>
         <?php endif; ?>
-        <?php if (isAdmin() || isInventoryManager()): ?>
-        <a href="low_stock.php" class="<?= $currentPage === 'low_stock.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-bell w-4 text-center"></i><span>Low / New Stock</span></a>
-        <?php endif; ?>
-        <?php if (isAdmin()): ?>
-        <a href="customers.php" class="<?= $currentPage === 'customers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-users w-4 text-center"></i><span>Customers &amp; Udhar</span></a>
-        <?php endif; ?>
-        <?php if (canManageInventory()): ?>
-        <a href="manufacturers.php" class="<?= $currentPage === 'manufacturers.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-industry w-4 text-center"></i><span>Manufacturers</span></a>
-        <?php endif; ?>
-        <?php if (isAdmin()): ?>
-        <a href="purchases.php" class="<?= $currentPage === 'purchases.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-truck-ramp-box w-4 text-center"></i><span>Suppliers &amp; PO</span></a>
-        <a href="reports.php" class="<?= $currentPage === 'reports.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-chart-line w-4 text-center"></i><span>Reports &amp; Profit</span></a>
-        <a href="backup.php" class="<?= $currentPage === 'backup.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-database w-4 text-center"></i><span>Backup &amp; Excel</span></a>
+        <a href="privacy.php" class="<?= $currentPage === 'privacy.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-user-shield w-4 text-center"></i><span>Privacy Policy</span></a>
+        <a href="developer.php" class="<?= $currentPage === 'developer.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-code w-4 text-center"></i><span>Developer Profile</span></a>
         <a href="settings.php" class="<?= $currentPage === 'settings.php' ? 'is-current' : '' ?>"><i class="fa-solid fa-gear w-4 text-center"></i><span>Settings</span></a>
-        <?php endif; ?>
       </div>
     </div>
-    <?php endif; ?>
   </nav>
 </div>
 
@@ -200,7 +223,7 @@ if (mobileMoreButton && mobileMoreMenu) {
     } else {
       box.innerHTML = currentList.map((p, idx) => `
         <div class="quick-result-item ${idx === 0 ? 'is-active' : ''}" data-idx="${idx}" role="option">
-          <i class="fa-solid ${p.icon} w-4 text-center text-indigo-600"></i>
+          <i class="fa-solid ${p.icon} w-4 text-center text-[#4F46E5]"></i>
           <span class="flex-1 truncate">${p.title}</span>
           <span class="text-[10px] font-mono text-slate-400">${p.url}</span>
         </div>`).join('');
@@ -294,7 +317,7 @@ if (!empty($_SESSION['show_stock_alert'])) {
     confirmButtonText: 'Open Alert Page',
     showCancelButton: true,
     cancelButtonText: 'Later',
-    confirmButtonColor: '#0e7e75'
+    confirmButtonColor: '#4f46e5'
   }).then(result => {
     if (result.isConfirmed) {
       if (typeof window.zaNavigate === 'function') window.zaNavigate('low_stock.php');

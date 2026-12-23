@@ -382,41 +382,40 @@ include 'includes/layout_top.php';
     display: inline-flex; align-items: center; gap: 9px; min-height: 58px;
     padding: 0 18px; border-bottom: 2px solid transparent; white-space: nowrap;
     color: var(--theme-muted); font-size: 14px; font-weight: 700;
-    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
   }
   .settings-tab:hover, .settings-tab[aria-current="page"] {
-    color: var(--theme-primary-strong); background: var(--theme-primary-soft);
+    color: var(--theme-primary); background: var(--theme-primary-soft);
   }
   .settings-tab[aria-current="page"] { border-bottom-color: var(--theme-primary); }
   .settings-panel {
     padding: clamp(20px, 3vw, 36px); border: 1px solid var(--theme-outline);
-    border-radius: 0 0 18px 18px; background: var(--theme-surface);
-    box-shadow: 0 14px 32px rgba(14, 80, 72, .08);
+    border-radius: 0 0 16px 16px; background: var(--theme-surface);
   }
   .settings-heading {
     display: flex; align-items: center; gap: 14px; margin-bottom: 24px;
   }
   .settings-heading-icon {
     display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center;
-    border-radius: 13px; background: var(--theme-primary-soft); color: var(--theme-primary-strong);
+    border-radius: 12px; background: var(--theme-primary-soft); color: var(--theme-primary);
   }
   .settings-field-label {
     display: block; margin-bottom: 7px; color: var(--theme-on-surface);
-    font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   }
   .settings-field {
     width: 100%; min-height: 44px; padding: 10px 13px; border: 1px solid var(--theme-outline);
-    border-radius: 11px; background: var(--theme-surface-low); color: var(--theme-on-surface);
-    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+    border-radius: 12px; background: var(--theme-surface-low); color: var(--theme-on-surface);
+    transition: border-color 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
   }
-  .settings-field:focus { outline: none; border-color: var(--theme-primary); box-shadow: 0 0 0 3px rgba(14, 126, 117, .16); }
+  .settings-field:focus { outline: none; border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, .16); }
   .settings-users-layout { display: block; }
   .settings-users-list { display: block; }
   .settings-update-placeholder { max-width: 620px; margin: 24px auto; text-align: center; }
   .settings-update-icon {
     display: grid; width: 92px; height: 92px; margin: 0 auto 22px; place-items: center;
     border: 1px solid var(--theme-outline); border-radius: 50%;
-    background: var(--theme-surface-low); color: var(--theme-muted); font-size: 34px;
+    background: var(--theme-primary-soft); color: var(--theme-primary); font-size: 34px;
   }
   .settings-user-dialog {
     width: min(560px, calc(100vw - 28px));
@@ -426,13 +425,13 @@ include 'includes/layout_top.php';
     padding: 0;
     overflow-y: auto;
     border: 1px solid var(--theme-outline);
-    border-radius: 20px;
+    border-radius: 16px;
     background: var(--theme-surface);
     color: var(--theme-on-surface);
-    box-shadow: 0 24px 70px rgba(11, 45, 40, .28);
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .24);
     opacity: 0;
     transform: translateY(12px) scale(.98);
-    transition: opacity 180ms ease, transform 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+    transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.2, 0, 0, 1), display 220ms allow-discrete, overlay 220ms allow-discrete;
   }
   .settings-user-dialog[open] { opacity: 1; transform: translateY(0) scale(1); }
   .settings-user-dialog::backdrop {
@@ -478,9 +477,9 @@ include 'includes/layout_top.php';
 <div class="settings-panel">
   <div class="settings-heading pb-5 mb-6 border-b border-slate-100">
     <?php if (!empty($pharmacy['logo_path']) && file_exists($pharmacy['logo_path'])): ?>
-      <img src="<?= e($pharmacy['logo_path']) ?>" class="w-16 h-16 rounded-2xl object-cover border p-1 bg-slate-50">
+      <img src="<?= e($pharmacy['logo_path']) ?>" class="w-16 h-16 rounded-2xl object-cover border border-[#CBD5E1] p-1 bg-slate-50">
     <?php else: ?>
-      <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-store"></i></div>
+      <div class="w-16 h-16 rounded-2xl bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center text-2xl"><i class="fa-solid fa-store"></i></div>
     <?php endif; ?>
     <div>
       <h3 class="font-extrabold text-lg text-slate-800">Business Configuration</h3>
@@ -508,21 +507,21 @@ include 'includes/layout_top.php';
     </div>
 
     <div class="pt-5 border-t border-slate-100">
-      <h4 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-bell text-emerald-600 mr-2"></i>Notification Preferences</h4>
+      <h4 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-bell text-[#4F46E5] mr-2"></i>Notification Preferences</h4>
       <p class="text-xs text-slate-500 mb-4">These are the current dashboard reminder windows. They are displayed here but are not configurable yet.</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <span class="settings-field-label">Expiry Alert Window</span><strong class="text-emerald-700">30 days</strong>
+        <div class="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4">
+          <span class="settings-field-label">Expiry Alert Window</span><strong class="text-[#E11D48] font-mono">30 days</strong>
           <p class="text-xs text-slate-500 mt-1">Medicines expiring within this period appear in Critical Alerts.</p>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <span class="settings-field-label">Customer Refill Reminder</span><strong class="text-emerald-700">7 days</strong>
+        <div class="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4">
+          <span class="settings-field-label">Customer Refill Reminder</span><strong class="text-[#0E7490] font-mono">7 days</strong>
           <p class="text-xs text-slate-500 mt-1">Upcoming refills are shown on the dashboard for the next week.</p>
         </div>
       </div>
     </div>
 
-    <button type="submit" class="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold px-6 py-3 rounded-xl shadow-lg transition">
+    <button type="submit" class="bg-[#4F46E5] hover:bg-[#3730A3] text-white font-bold px-6 py-3 rounded-full transition">
       <i class="fa-solid fa-check mr-1"></i> Save All Settings
     </button>
   </form>
@@ -551,7 +550,7 @@ include 'includes/layout_top.php';
         <form method="POST" action="settings.php?tab=updates">
           <input type="hidden" name="csrf_token" value="<?= e(updateCsrfToken()) ?>">
           <input type="hidden" name="action" value="check_updates">
-          <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-6 py-3.5 font-bold text-white transition hover:bg-slate-700">
+          <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-[#1E1B4B] px-6 py-3 font-bold text-white transition hover:bg-[#2E296B]">
             <i class="fa-solid fa-rotate" aria-hidden="true"></i> Check for Updates
           </button>
         </form>
@@ -559,7 +558,7 @@ include 'includes/layout_top.php';
         <form method="POST" action="settings.php?tab=updates" onsubmit="return confirm('Install version <?= e($updateStatus['latest_version']) ?> now? A protected code backup will be created first.');">
           <input type="hidden" name="csrf_token" value="<?= e(updateCsrfToken()) ?>">
           <input type="hidden" name="action" value="install_update">
-          <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3.5 font-bold text-white transition hover:bg-emerald-800">
+          <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-[#4F46E5] px-6 py-3 font-bold text-white transition hover:bg-[#3730A3]">
             <i class="fa-solid fa-download" aria-hidden="true"></i> Install Update
           </button>
         </form>
@@ -590,14 +589,14 @@ include 'includes/layout_top.php';
       <div><label class="settings-field-label">Full Name</label><input type="text" name="name" value="<?= e($currentUser['name']) ?>" required class="settings-field"></div>
       <div><label class="settings-field-label">Login Username</label><input type="text" name="username" value="<?= e($currentUser['username']) ?>" required class="settings-field"></div>
     </div>
-    <button type="submit" class="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg transition">
+    <button type="submit" class="inline-flex items-center gap-2 bg-[#4F46E5] hover:bg-[#3730A3] text-white font-bold px-6 py-3 rounded-full transition">
       <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Profile
     </button>
   </form>
   <div class="mt-6 border-t border-slate-100 pt-5">
     <h4 class="font-bold text-slate-800">Password</h4>
     <p class="text-xs text-slate-400 mt-1 mb-4">Change your sign-in password in a secure dialog.</p>
-    <button type="button" data-open-user-dialog="changeOwnPasswordModal" class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 font-bold text-emerald-800 transition hover:bg-emerald-100">
+    <button type="button" data-open-user-dialog="changeOwnPasswordModal" class="inline-flex items-center gap-2 rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-5 py-3 font-bold text-[#3730A3] transition hover:bg-[#4F46E5] hover:text-white">
       <i class="fa-solid fa-key" aria-hidden="true"></i> Change Password
     </button>
   </div>
@@ -621,7 +620,7 @@ include 'includes/layout_top.php';
       <div><label for="ownCurrentPassword" class="settings-field-label">Current Password</label><input id="ownCurrentPassword" type="password" name="current_password" autocomplete="current-password" required autofocus class="settings-field"></div>
       <div><label for="ownNewPassword" class="settings-field-label">New Password</label><input id="ownNewPassword" type="password" name="new_password" autocomplete="new-password" minlength="4" required class="settings-field"></div>
       <div><label for="ownConfirmPassword" class="settings-field-label">Confirm New Password</label><input id="ownConfirmPassword" type="password" name="confirm_password" autocomplete="new-password" minlength="4" required class="settings-field"></div>
-      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white transition hover:bg-emerald-800">
+      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#4F46E5] px-5 py-3 font-bold text-white transition hover:bg-[#3730A3]">
         <i class="fa-solid fa-key" aria-hidden="true"></i> Update Password
       </button>
     </form>
@@ -636,7 +635,7 @@ include 'includes/layout_top.php';
           <h3 class="font-extrabold text-slate-800">System Users (<?= count($allUsers) ?>)</h3>
           <p class="mt-1 text-xs text-slate-400">Passwords are stored securely and are never displayed here.</p>
         </div>
-        <button type="button" data-open-user-dialog="addUserModal" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-emerald-800">
+        <button type="button" data-open-user-dialog="addUserModal" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#4F46E5] px-5 py-3 font-bold text-white transition hover:bg-[#3730A3]">
           <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add New User
         </button>
       </div>
@@ -669,11 +668,11 @@ include 'includes/layout_top.php';
                   <div class="font-bold text-slate-800"><?= e($u['name']) ?> <?= $isSelf ? '<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full ml-1">You</span>' : '' ?></div>
                   <div class="font-mono text-xs text-slate-500 mt-1"><?= e($u['username']) ?></div>
                 </td>
-                <td class="p-4"><span class="px-3 py-1 rounded-full text-xs font-bold <?= $u['role'] === 'Admin' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' ?>"><?= e($u['role']) ?><?= $u['role'] === 'Admin' ? ' (Full Access)' : ($u['role'] === 'POS Manager' ? ' (Dashboard + POS)' : ' (Dashboard + Inventory)') ?></span></td>
+                <td class="p-4"><span class="px-3 py-1 rounded-full text-xs font-bold <?= $u['role'] === 'Admin' ? 'bg-[#EEF2FF] text-[#3730A3]' : 'bg-[#FEF3C7] text-[#92400E]' ?>"><?= e($u['role']) ?><?= $u['role'] === 'Admin' ? ' (Full Access)' : ($u['role'] === 'POS Manager' ? ' (Dashboard + POS)' : ' (Dashboard + Inventory)') ?></span></td>
                 <td class="p-4 text-center">
                   <?php if (!$isSelf): ?>
                     <div class="inline-flex flex-wrap items-center justify-center gap-2">
-                      <button type="button" data-open-user-dialog="changeUserPasswordModal" data-user-id="<?= (int)$u['id'] ?>" data-user-name="<?= e($u['name']) ?>" data-user-role="<?= e($u['role']) ?>" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100">
+                      <button type="button" data-open-user-dialog="changeUserPasswordModal" data-user-id="<?= (int)$u['id'] ?>" data-user-name="<?= e($u['name']) ?>" data-user-role="<?= e($u['role']) ?>" class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1.5 text-xs font-bold text-[#3730A3] transition hover:bg-[#4F46E5] hover:text-white">
                         <i class="fa-solid fa-key" aria-hidden="true"></i> Change Password
                       </button>
                       <form method="POST" class="inline-flex flex-wrap items-center gap-2">
@@ -727,7 +726,7 @@ include 'includes/layout_top.php';
         </select>
       </div>
       <p class="rounded-xl bg-blue-50 p-3 text-xs text-blue-700">Access to pages and actions depends on the selected role. Creating an Admin account triggers Developer Verification Lock.</p>
-      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white transition hover:bg-emerald-800">
+      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#4F46E5] px-5 py-3 font-bold text-white transition hover:bg-[#3730A3]">
         <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Create User
       </button>
     </form>
@@ -749,7 +748,7 @@ include 'includes/layout_top.php';
       <input type="hidden" name="target_id" id="passwordTargetId">
       <div><label for="resetUserPassword" class="settings-field-label">New Password</label><input id="resetUserPassword" type="password" name="new_password" autocomplete="new-password" minlength="4" required autofocus class="settings-field"></div>
       <div><label for="resetUserConfirmPassword" class="settings-field-label">Confirm New Password</label><input id="resetUserConfirmPassword" type="password" name="confirm_password" autocomplete="new-password" minlength="4" required class="settings-field"></div>
-      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white transition hover:bg-emerald-800">
+      <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#4F46E5] px-5 py-3 font-bold text-white transition hover:bg-[#3730A3]">
         <i class="fa-solid fa-key" aria-hidden="true"></i> Save New Password
       </button>
     </form>

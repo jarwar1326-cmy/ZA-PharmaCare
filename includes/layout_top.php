@@ -26,7 +26,7 @@ $quickNavPages = [
     ['title' => 'Reports, Profit & Closing', 'url' => 'reports.php', 'icon' => 'fa-chart-line', 'keywords' => 'reports profit cogs closing register export', 'allow' => isAdmin()],
     ['title' => 'Backup & Excel Data', 'url' => 'backup.php', 'icon' => 'fa-database', 'keywords' => 'backup restore zip csv excel logs', 'allow' => isAdmin()],
     ['title' => 'User & Access Settings', 'url' => 'settings.php?tab=users', 'icon' => 'fa-gear', 'keywords' => 'settings profile password users roles', 'allow' => true],
-    ['title' => 'Terms & Privacy', 'url' => 'legal.php', 'icon' => 'fa-file-contract', 'keywords' => 'terms conditions privacy policy legal', 'allow' => true],
+    ['title' => 'Privacy Policy', 'url' => 'privacy.php', 'icon' => 'fa-user-shield', 'keywords' => 'privacy policy data security protection', 'allow' => true],
     ['title' => 'Developer Profile', 'url' => 'developer.php', 'icon' => 'fa-code', 'keywords' => 'developer profile about ZA Software Solutions Zohaib Aslam', 'allow' => true],
     ['title' => 'Pharmacy Branding & Footer', 'url' => 'settings.php?tab=branding', 'icon' => 'fa-store', 'keywords' => 'branding logo pharmacy license tax footer', 'allow' => isAdmin()],
 ];
@@ -45,56 +45,47 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
   <script src="assets/js/chart.umd.min.js"></script>
   <script src="assets/js/theme.js"></script>
   <style>
-    :root {
-      color-scheme: light;
-      --pharmacy-primary: #0e7e75;
-      --pharmacy-primary-container: #09675f;
-      --pharmacy-accent: #55c5b7;
-      --pharmacy-background: #f2f9f7;
-      --pharmacy-surface: #ffffff;
-      --pharmacy-on-surface: #173a36;
-      --pharmacy-outline: #c9dfda;
-    }
-    body.bg-slate-50 {
-      font-family: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #d9efea 0%, #f2f9f7 48%, #f7fbfa 100%);
-      color: var(--pharmacy-on-surface);
-    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--pharmacy-primary); }
+    ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
 
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-    @keyframes softFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-    .animate-fade-up { opacity: 0; animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    .animate-scale-in { opacity: 0; animation: scaleIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    .delay-1 { animation-delay: 0.06s; } .delay-2 { animation-delay: 0.12s; }
-    .delay-3 { animation-delay: 0.18s; } .delay-4 { animation-delay: 0.24s; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-up { opacity: 0; animation: fadeUp 220ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+    .animate-scale-in { opacity: 0; animation: scaleIn 220ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+    .delay-1 { animation-delay: 0.04s; } .delay-2 { animation-delay: 0.08s; }
+    .delay-3 { animation-delay: 0.12s; } .delay-4 { animation-delay: 0.16s; }
 
-    /* Warm charcoal sidebar */
+    /* Deep Midnight Indigo Sidebar (#1E1B4B) */
     #sidebar {
-      background: linear-gradient(180deg, #102522 0%, #15564f 58%, #102522 100%);
+      width: 260px;
+      background: #1e1b4b;
       color: #f8fafc;
-      border-right: 1.5px solid rgba(85, 197, 183, 0.32);
-      box-shadow: 6px 0 28px rgba(14, 80, 72, 0.24);
-      transition: width 280ms cubic-bezier(0.2, 0, 0, 1), transform 280ms cubic-bezier(0.2, 0, 0, 1);
+      border-right: 1px solid #3730a3;
+      transition: width 220ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.2, 0, 0, 1);
     }
-    #workspaceContent { transition: margin-left 280ms cubic-bezier(0.2, 0, 0, 1); }
+    #workspaceContent {
+      transition: margin-left 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
     body.sidebar-collapsed #sidebar { transform: translateX(-100%); }
     body.sidebar-open #sidebar { transform: translateX(0); }
     body.sidebar-collapsed #workspaceContent { margin-left: 0; }
     .sidebar-toggle {
-      position: fixed; top: 15px; left: 194px; z-index: 50;
+      position: fixed; top: 15px; left: 214px; z-index: 50;
       display: inline-flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border: 1px solid rgba(14, 126, 117, .35);
-      border-radius: 10px; color: #0e7e75;
-      background: rgba(14, 126, 117, .1);
-      box-shadow: none;
-      transition: left 280ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease-out, box-shadow 180ms ease-out;
+      width: 34px; height: 34px;
+      border: 1px solid rgba(165, 180, 252, 0.3);
+      border-radius: 9999px;
+      color: #e0e7ff;
+      background: rgba(79, 70, 229, 0.25);
+      transition: left 220ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms ease-out, border-color 120ms ease-out;
     }
-    .sidebar-toggle:hover { background: rgba(14, 126, 117, .18); box-shadow: 0 4px 12px rgba(14, 126, 117, .18); }
-    .sidebar-toggle:active { transform: scale(.96); }
+    .sidebar-toggle:hover {
+      background: #4f46e5;
+      border-color: #a5b4fc;
+      color: #ffffff;
+    }
+    .sidebar-toggle:active { transform: scale(0.96); }
     body.sidebar-collapsed .sidebar-toggle { left: 20px; }
     @media (min-width: 768px) {
       body.sidebar-collapsed #sidebar { width: 76px; transform: translateX(0); }
@@ -104,38 +95,22 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       body.sidebar-collapsed #sidebar .sidebar-brand-header { min-height: 75px; justify-content: center; padding: 14px 0; }
       body.sidebar-collapsed #sidebar nav > a,
       body.sidebar-collapsed #sidebar nav > div > a {
-        justify-content: center;
-        gap: 0;
-        margin-left: 0;
-        padding: 10px 0;
-        font-size: 0;
+        justify-content: center; gap: 0; margin-left: 0; padding: 10px 0; font-size: 0;
       }
       body.sidebar-collapsed #sidebar nav > a > i,
-      body.sidebar-collapsed #sidebar nav > div > a > i {
-        font-size: 16px;
-      }
+      body.sidebar-collapsed #sidebar nav > div > a > i { font-size: 16px; }
       body.sidebar-collapsed #sidebar nav > a > i + i,
       body.sidebar-collapsed #sidebar nav > a > span,
       body.sidebar-collapsed #sidebar nav > div > a > span { display: none; }
     }
 
     #sidebar nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-    #sidebar .text-white { color: #f8fafc; }
-    #sidebar .text-slate-300 { color: #cbd5e1; }
-    #sidebar [class*="text-emerald-300"] { color: #67e8f9; }
-    #sidebar [class*="from-emerald-400"] { background-image: linear-gradient(135deg, #0e7e75, #09675f); color: #fff; border: 1.5px solid rgba(255,255,255,0.28); }
-    #sidebar nav a {
-      border-radius: 12px;
-      border: 1px solid transparent;
-      transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
-    }
     #sidebar nav > a,
     #sidebar nav > div > a {
       min-height: 42px;
       padding-top: 10px;
       padding-bottom: 10px;
-      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       letter-spacing: 0.01em;
     }
@@ -145,176 +120,97 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       padding-bottom: 8px;
       font-size: 13px;
     }
-    #sidebar nav a[class*="from-emerald-"] {
-      background: linear-gradient(90deg, #0e7e75 0%, #09675f 100%);
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.35);
-      box-shadow: 0 8px 20px -4px rgba(14, 126, 117, 0.38);
-    }
-    #sidebar nav a[class*="text-slate-300"]:hover,
-    #sidebar nav a[class*="text-slate-500"]:hover {
-      background: rgba(255, 255, 255, 0.11);
-      border-color: rgba(85, 197, 183, 0.42);
-      color: #ffffff;
-      transform: translateX(4px);
-    }
 
-    /* Sticky Top Header + Quick Page Search */
+    /* Sticky 64px Top Command Bar */
     header.no-print {
-      min-height: 62px; padding: 8px 20px;
-      background: rgba(255, 255, 255, 0.92);
-      border-bottom: 1.5px solid #cbd5e1;
-      box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.1);
-      backdrop-filter: blur(10px);
+      min-height: 64px;
+      padding: 8px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
     }
-    header h2 { font-family: 'Wix Madefor Display', 'Segoe UI', sans-serif; color: #3e2415; }
-    .account-name { display: inline; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+    header h2 {
+      font-family: 'Outfit', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
+      color: #0f172a;
+    }
+    .account-name { display: inline; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 
-    .quick-search-wrap { position: relative; flex: 0 1 260px; width: 100%; max-width: 260px; }
+    .quick-search-wrap { position: relative; flex: 0 1 280px; width: 100%; max-width: 280px; }
     #quickPageSearch {
-      width: 100%; background: #f8fafc; border: 1.5px solid #94a3b8; border-radius: 12px;
-      padding: 7px 62px 7px 34px; font-size: 12.5px; font-weight: 500; color: #0f172a;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-      transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+      width: 100%;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 62px 8px 34px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #0f172a;
     }
     #quickPageSearch:focus {
-      outline: none; background: #ffffff; border-color: #0e7e75;
-      box-shadow: 0 0 0 4px rgba(14, 126, 117, 0.14), 0 6px 16px rgba(14, 80, 72, 0.1);
+      outline: none;
+      background: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
     }
     #quickPageResults {
       position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
-      background: #ffffff; border: 1.5px solid #94a3b8; border-radius: 14px;
-      box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.22);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16);
       max-height: 320px; overflow-y: auto; padding: 6px;
     }
     .quick-result-item {
       display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px;
-      font-size: 12.5px; font-weight: 600; color: #1e293b; cursor: pointer;
-      border: 1px solid transparent; transition: background-color 140ms ease, transform 140ms ease;
+      font-size: 12.5px; font-weight: 600; color: #0f172a; cursor: pointer;
+      border: 1px solid transparent;
     }
     .quick-result-item:hover, .quick-result-item.is-active {
-      background: #e3f3f0; color: #09675f; border-color: #b5dcd5; transform: translateX(3px);
+      background: #eef2ff; color: #3730a3; border-color: #c7d2fe;
     }
 
-    /* Strokes, Shadows, Multi-Color Cards & Smooth Hover Effects */
-    main h1, main h2, main h3 { font-family: 'Wix Madefor Display', 'Segoe UI', sans-serif; }
     main .counter, main td:last-child { font-variant-numeric: tabular-nums; }
-    main[class] { padding-bottom: 28px; }
+    main[class] { padding-bottom: 32px; }
 
-    * { scroll-behavior: smooth; }
-    main [class*="rounded-2xl"][class*="bg-white"],
-    main [class*="rounded-3xl"][class*="bg-white"] {
-      border-radius: 16px;
-      border: 1.5px solid #c9dfda;
-      box-shadow: 0 10px 26px -8px rgba(14, 80, 72, 0.11), 0 2px 6px rgba(14, 80, 72, 0.05);
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease, background-color 260ms ease;
-    }
-    main [class*="rounded-2xl"][class*="bg-white"]:hover,
-    main [class*="rounded-3xl"][class*="bg-white"]:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 20px 40px -12px rgba(14, 80, 72, 0.18), 0 6px 14px rgba(14, 80, 72, 0.08);
-      border-color: #80bdb2;
-    }
-    main [class*="from-emerald-900"] {
-      background: linear-gradient(135deg, #0e7e75 0%, #09675f 52%, #084f49 100%);
-      border: 1.5px solid rgba(128, 223, 210, 0.45);
-      box-shadow: 0 16px 34px -10px rgba(14, 126, 117, 0.3);
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
-    }
-    main [class*="from-emerald-900"]:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 22px 42px -12px rgba(14, 126, 117, 0.38);
+    /* Pill buttons across primary/secondary actions */
+    main button[class*="bg-"]:not([class*="w-6"]):not([class*="w-7"]):not([class*="w-8"]),
+    main a[class*="bg-"]:not(.dashboard-stat-card):not([class*="rounded-lg"]),
+    main button[type="submit"],
+    header button.rounded-full {
+      border-radius: 9999px;
     }
 
-    /* Multi-color tinted boxes with crisp strokes & hover lift */
-    .box-blue, .box-rose, .box-purple, .box-amber, .box-cyan, .box-emerald, .box-indigo {
-      background: linear-gradient(145deg, #ffffff 0%, #e8f5f2 100%) !important;
-      border: 1.5px solid #8cc9be !important;
-      box-shadow: 0 10px 24px -8px rgba(14, 126, 117, 0.18) !important;
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 260ms ease !important;
-    }
-    .box-hover:hover { transform: translateY(-3px) !important; box-shadow: 0 20px 38px -10px rgba(14, 80, 72, 0.24) !important; }
-
-    /* Buttons & Inputs with stroke + shadow + smooth hover animation */
-    button, input, select, textarea { font: inherit; }
-    input, select, textarea {
-      border-radius: 12px;
-      border-width: 1.5px;
-      transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease, background-color 200ms ease;
-    }
-    input:focus, select:focus, textarea:focus { transform: translateY(-1px); }
-    main button, main a[class*="rounded-xl"], main a[class*="rounded-2xl"], header button, .app-footer a, .app-footer button {
-      border-width: 1.5px;
-      box-shadow: 0 4px 12px -3px rgba(14, 80, 72, 0.14);
-      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background-color 200ms ease, border-color 200ms ease, color 180ms ease;
-    }
-    main button:hover, main a[class*="rounded-xl"]:hover, main a[class*="rounded-2xl"]:hover, header button:hover {
-      transform: translateY(-2.5px);
-      box-shadow: 0 12px 24px -6px rgba(14, 80, 72, 0.24);
-    }
-    main button:active, main a[class*="rounded-xl"]:active { transform: scale(0.96); }
-    [class*="hover:text-white"]:hover, [class*="hover:text-white"]:hover * { color: #ffffff !important; }
-    tbody tr { transition: background-color 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease; }
-    tbody tr:hover { background-color: #f0faf8; transform: translateX(2px); }
-
-    button[class~="bg-emerald-500"], a[class~="bg-emerald-500"],
-    button[class~="bg-emerald-600"], a[class~="bg-emerald-600"],
-    button[class~="bg-emerald-700"], a[class~="bg-emerald-700"] {
-      background: linear-gradient(135deg, #0e7e75, #09675f);
-      border-color: #075e57;
-      color: #fff;
-    }
-    button[class~="hover:bg-emerald-500"]:hover, a[class~="hover:bg-emerald-500"]:hover,
-    button[class~="hover:bg-emerald-600"]:hover, a[class~="hover:bg-emerald-600"]:hover,
-    button[class~="hover:bg-emerald-700"]:hover, a[class~="hover:bg-emerald-700"]:hover {
-      background: linear-gradient(135deg, #09675f, #075e57);
-      color: #fff;
-    }
-    button[class~="from-emerald-600"], a[class~="from-emerald-600"] {
-      background-image: linear-gradient(135deg, #0e7e75, #55c5b7);
-      border-color: #075e57;
-      color: #fff;
-    }
-    button[class~="from-emerald-600"]:hover, a[class~="from-emerald-600"]:hover {
-      background-image: linear-gradient(135deg, #09675f, #0e7e75);
-    }
-    tbody tr { transition: background-color 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-
-    /* Clean Minimal Centered Footer (Image 2 style) */
     .app-footer {
-      background: rgba(255, 255, 255, 0.9);
-      color: #64748b;
-      border-top: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      border-top: 1px solid #cbd5e1;
     }
-    .app-footer a, .app-footer button { transition: color 160ms ease; }
-    .app-footer a:hover, .app-footer button:hover { color: #0f766e; }
+    .app-footer a:hover, .app-footer button:hover { color: #4f46e5; }
 
     .mobile-navigation { display: none; }
-    .mobile-navigation a { color: #334155; }
-    .mobile-navigation a.is-current { color: #09675f; background: #e3f3f0; border: 1px solid #b5dcd5; }
-    .mobile-navigation a:active { background: #d3ebe6; }
-    .mobile-navigation .mobile-more-button { color: #334155; }
-    .mobile-navigation .mobile-more-button.is-current { color: #09675f; background: #e3f3f0; }
-    .mobile-more-wrap { position: relative; }
+    .mobile-navigation a { color: #475569; }
+    .mobile-navigation a.is-current { color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; }
+    .mobile-navigation .mobile-more-button { color: #475569; }
+    .mobile-navigation .mobile-more-button.is-current { color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; }
+    .mobile-more-wrap { position: relative; height: 100%; }
     .mobile-more-menu {
-      position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 36;
+      position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 40;
       width: min(280px, calc(100vw - 24px)); max-height: min(65vh, 480px);
-      overflow-y: auto; padding: 8px; border: 1.5px solid #94a3b8;
-      border-radius: 16px; background: var(--pharmacy-surface);
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+      overflow-y: auto; padding: 8px; border: 1px solid #cbd5e1;
+      border-radius: 16px; background: #ffffff;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
       transform-origin: bottom right;
     }
-    .mobile-more-menu.is-open { animation: moreMenuRise 180ms cubic-bezier(0.2, 0, 0, 1); }
-    .mobile-more-menu a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: var(--pharmacy-on-surface); font-size: 13px; font-weight: 600; }
-    .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #e3f3f0; color: #09675f; }
+    .mobile-more-menu.is-open { animation: moreMenuRise 220ms cubic-bezier(0.2, 0, 0, 1); }
+    .mobile-more-menu a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: #0f172a; font-size: 13px; font-weight: 600; }
+    .mobile-more-menu a:hover, .mobile-more-menu a.is-current { background: #eef2ff; color: #3730a3; }
     @keyframes moreMenuRise { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
     @media (max-width: 767px) {
       #sidebar,
       .sidebar-toggle { display: none; }
-      .sidebar-reopen { top: 68px; }
       header.no-print {
         display: grid; grid-template-columns: minmax(0, 1fr) 36px auto;
-        align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px;
+        align-items: center; gap: 8px; min-height: 56px; padding: 8px 16px;
       }
       header.no-print > div:first-child { display: contents; }
       header.no-print #pageTitleLabel { grid-column: 1; grid-row: 1; }
@@ -323,7 +219,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       }
       header.no-print .quick-search-wrap:focus-within {
         position: absolute; grid-column: 1 / -1; grid-row: 1;
-        top: 6px; right: 0; left: 0; z-index: 50; width: auto;
+        top: 8px; right: 12px; left: 12px; z-index: 50; width: auto;
       }
       header.no-print #quickPageSearch {
         height: 36px; padding: 7px 4px 7px 32px; color: transparent; caret-color: transparent;
@@ -337,23 +233,46 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
       }
       header.no-print > div:last-of-type > span:not(#liveClock) { display: none; }
       header.no-print #userMenuButton { gap: 4px; padding: 4px; }
-      main[class] { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
-      .app-footer { padding-bottom: 88px; }
+      main[class] { padding: 16px 16px calc(104px + env(safe-area-inset-bottom)); }
+      .app-footer { padding-bottom: 92px; }
       .mobile-navigation {
         position: fixed; inset: auto 0 0; z-index: 35; display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr)); height: 68px;
+        align-items: center; height: 68px;
         padding: 6px 8px max(6px, env(safe-area-inset-bottom));
-        background: var(--pharmacy-surface); border-top: 1.5px solid #cbd5e1;
+        background: #ffffff; border-top: 1px solid #cbd5e1;
       }
-      .mobile-navigation a, .mobile-navigation .mobile-more-button {
+      .mobile-navigation a:not(.mobile-center-fab),
+      .mobile-navigation .mobile-more-button {
         width: 100%; height: 100%; display: flex; flex-direction: column;
         align-items: center; justify-content: center; gap: 4px;
         min-width: 0; border-radius: 12px; font-size: 10px; font-weight: 600;
       }
-      .mobile-navigation i { font-size: 17px; }
+      .mobile-navigation .mobile-center-slot {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        position: relative; height: 100%;
+      }
+      .mobile-navigation .mobile-center-fab {
+        position: relative; top: -14px;
+        width: 54px; height: 54px; border-radius: 9999px;
+        background: #7c3aed; color: #ffffff !important;
+        border: 4px solid #f8fafc;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 10px 24px rgba(124, 58, 237, 0.36);
+        transition: transform 120ms ease-out;
+      }
+      .mobile-navigation .mobile-center-fab.is-current,
+      .mobile-navigation .mobile-center-fab:active {
+        background: #2563eb; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.38);
+      }
+      .mobile-navigation .mobile-center-fab i { font-size: 19px; color: #ffffff !important; }
+      .mobile-navigation .mobile-center-label {
+        position: absolute; bottom: 3px; font-size: 10px; font-weight: 700; color: #7c3aed;
+      }
+      html.dark-theme .mobile-navigation .mobile-center-label { color: #c4b5fd; }
+      .mobile-navigation a:not(.mobile-center-fab) i,
+      .mobile-navigation .mobile-more-button i { font-size: 16px; }
       main [class~="p-6"], main [class~="md:p-6"] { padding: 16px; }
-      main [class~="gap-6"] { gap: 12px; }
-      main [class~="gap-5"] { gap: 12px; }
+      main [class~="gap-6"], main [class~="gap-5"] { gap: 16px; }
       main [class*="rounded-3xl"] { border-radius: 16px; }
       header.no-print .quick-search-wrap:focus-within #quickPageResults { max-height: 50vh; }
     }
@@ -366,137 +285,141 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
   </style>
   <link rel="stylesheet" href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/../assets/css/theme.css') ?>" />
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased">
+<body class="bg-[#F8FAFC] text-[#0F172A] antialiased">
 
 <div class="flex min-h-screen">
   <button type="button" id="sidebarToggle" class="sidebar-toggle no-print" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
     <i class="fa-solid fa-bars" aria-hidden="true"></i>
   </button>
-  <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-60 text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col">
+  <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 text-white transform -translate-x-full md:translate-x-0 transition-transform duration-200 flex flex-col">
     <div class="flex flex-col flex-1 min-h-0">
-      <div class="sidebar-brand-header p-5 flex items-center gap-2 border-b border-white/10 shrink-0">
+      <div class="sidebar-brand-header p-5 flex items-center gap-3 border-b border-indigo-400/20 shrink-0">
         <?php if (!empty($pharmacy['logo_path']) && file_exists($pharmacy['logo_path'])): ?>
-          <img src="<?= e($pharmacy['logo_path']) ?>" alt="Logo" class="sidebar-brand-logo w-11 h-11 rounded-2xl object-cover bg-white p-0.5 shadow-lg shrink-0 border border-white/30">
+          <img src="<?= e($pharmacy['logo_path']) ?>" alt="Logo" class="sidebar-brand-logo w-11 h-11 rounded-xl object-cover bg-white p-0.5 shrink-0 border border-indigo-300/30">
         <?php else: ?>
-          <div class="sidebar-brand-logo w-11 h-11 bg-gradient-to-tr from-emerald-400 to-teal-300 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0">
+          <div class="sidebar-brand-logo w-11 h-11 bg-[#4F46E5] rounded-xl flex items-center justify-center text-white shrink-0 border border-indigo-300/30">
             <i class="fa-solid fa-kit-medical text-xl"></i>
           </div>
         <?php endif; ?>
-        <div class="sidebar-brand-copy overflow-hidden min-w-0 flex-1">
-          <h1 class="font-extrabold text-base tracking-tight truncate leading-tight"><?= e($pharmacy['pharmacy_name']) ?></h1>
-          <span class="text-[10px] text-emerald-300 uppercase tracking-widest font-semibold block truncate"><?= e($_SESSION['role'] ?? '') ?></span>
+        <div class="sidebar-brand-copy overflow-hidden min-w-0 flex-1 pr-6">
+          <h1 class="font-bold text-base tracking-tight truncate leading-tight text-[#F8FAFC]"><?= e($pharmacy['pharmacy_name']) ?></h1>
+          <span class="text-[10px] text-[#C7D2FE] uppercase tracking-widest font-semibold block truncate mt-0.5"><?= e($_SESSION['role'] ?? '') ?></span>
         </div>
       </div>
 
-      <nav class="p-4 space-y-1.5 flex-1">
-        <a href="index.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'index.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
+      <nav class="p-3.5 space-y-1 flex-1">
+        <a href="index.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'index.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i> <span>Dashboard</span>
         </a>
         <?php if (isAdmin() || isPosManager()): ?>
-        <a href="pos.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'pos.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-cash-register w-5 text-center"></i> POS / Billing
+        <a href="pos.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'pos.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-cash-register w-5 text-center"></i> <span>POS / Billing</span>
         </a>
         <?php endif; ?>
 
         <?php if (isAdmin() || isInventoryManager()): ?>
         <div class="space-y-1">
-          <a href="inventory.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'inventory.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-            <i class="fa-solid fa-pills w-5 text-center"></i> Inventory
+          <a href="inventory.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'inventory.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+            <i class="fa-solid fa-pills w-5 text-center"></i> <span>Inventory</span>
           </a>
-          <a href="restock.php" class="ml-6 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'restock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-            <i class="fa-solid fa-boxes-stacked w-4 text-center"></i> Restock Inventory
+          <a href="restock.php" class="ml-5 flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all <?= $currentPage === 'restock.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+            <i class="fa-solid fa-boxes-stacked w-4 text-center"></i> <span>Restock Inventory</span>
           </a>
         </div>
         <?php endif; ?>
 
         <?php if (isAdmin()): ?>
-        <a href="sales.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'sales.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> Sales History
+        <a href="sales.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'sales.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> <span>Sales History</span>
         </a>
         <?php endif; ?>
 
         <?php if (isAdmin() || isInventoryManager()): ?>
-        <a href="low_stock.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'low_stock.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-bell w-5 text-center"></i> Low / New Stock
+        <a href="low_stock.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'low_stock.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-bell w-5 text-center"></i> <span>Low / New Stock</span>
         </a>
         <?php endif; ?>
 
         <?php if (isAdmin()): ?>
-        <a href="customers.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'customers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-users w-5 text-center"></i> Customers &amp; Udhar
-          <span id="udharCustomerBadge" class="ml-auto text-[10px] bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-extrabold <?= $udharCustomerBadge > 0 ? '' : 'hidden' ?>"><?= $udharCustomerBadge ?></span>
+        <a href="customers.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'customers.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-users w-5 text-center"></i> <span>Customers &amp; Udhar</span>
+          <span id="udharCustomerBadge" class="ml-auto text-[10px] bg-[#FEF3C7] text-[#92400E] px-2 py-0.5 rounded-full font-bold <?= $udharCustomerBadge > 0 ? '' : 'hidden' ?>"><?= $udharCustomerBadge ?></span>
         </a>
         <?php endif; ?>
 
         <?php if (canManageInventory()): ?>
-        <a href="manufacturers.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'manufacturers.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-industry w-5 text-center"></i> Manufacturers
+        <a href="manufacturers.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'manufacturers.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-industry w-5 text-center"></i> <span>Manufacturers</span>
         </a>
         <?php endif; ?>
 
         <?php if (isAdmin()): ?>
-        <a href="purchases.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'purchases.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-truck-ramp-box w-5 text-center"></i> Suppliers &amp; PO
+        <a href="purchases.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'purchases.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-truck-ramp-box w-5 text-center"></i> <span>Suppliers &amp; PO</span>
         </a>
-        <a href="reports.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'reports.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-chart-line w-5 text-center"></i> Reports &amp; Profit
+        <a href="reports.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'reports.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-chart-line w-5 text-center"></i> <span>Reports &amp; Profit</span>
         </a>
-        <a href="backup.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'backup.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-database w-5 text-center"></i> Backup &amp; Excel
+        <a href="backup.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'backup.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-database w-5 text-center"></i> <span>Backup &amp; Excel</span>
         </a>
         <?php endif; ?>
 
-        <a href="legal.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'legal.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-file-contract w-5 text-center"></i> Terms &amp; Privacy
+        <a href="privacy.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'privacy.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-user-shield w-5 text-center"></i> <span>Privacy Policy</span>
         </a>
-        <a href="developer.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'developer.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-code w-5 text-center"></i> Developer Profile
+        <a href="developer.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'developer.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-code w-5 text-center"></i> <span>Developer Profile</span>
         </a>
 
         <?php if (isAdmin()): ?>
-        <a href="settings.php" class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'settings.php' ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold shadow-lg' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-gear w-5 text-center"></i> Settings
+        <a href="settings.php" class="flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all <?= $currentPage === 'settings.php' ? 'sidebar-link-active text-white font-bold' : 'text-indigo-200' ?>">
+          <i class="fa-solid fa-gear w-5 text-center"></i> <span>Settings</span>
         </a>
         <?php endif; ?>
+
+        <a href="logout.php" data-no-ajax class="sidebar-logout-link flex items-center gap-2.5 px-3.5 py-2 text-sm rounded-xl transition-all text-rose-200 font-semibold">
+          <i class="fa-solid fa-right-from-bracket w-5 text-center"></i> <span>Logout</span>
+        </a>
       </nav>
     </div>
   </aside>
 
-  <div id="workspaceContent" class="flex-1 md:ml-60 flex flex-col min-w-0 min-h-screen">
+  <div id="workspaceContent" class="flex-1 md:ml-[260px] flex flex-col min-w-0 min-h-screen">
     <header class="no-print sticky top-0 z-30 flex flex-wrap justify-between items-center gap-3">
       <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
-        <h2 id="pageTitleLabel" class="min-w-0 truncate text-base sm:text-lg font-extrabold tracking-tight"><?= e($pageTitle ?? 'Dashboard') ?></h2>
+        <h2 id="pageTitleLabel" class="min-w-0 truncate text-base sm:text-lg font-bold tracking-tight"><?= e($pageTitle ?? 'Dashboard') ?></h2>
         <div class="quick-search-wrap" role="search">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs pointer-events-none"></i>
           <input type="text" id="quickPageSearch" autocomplete="off" placeholder="Quick jump to page (POS, Udhar, Stock...)" aria-label="Search and navigate to page">
-          <span class="hidden sm:inline-block absolute right-2.5 top-1.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 pointer-events-none">Ctrl+K</span>
+          <span class="hidden sm:inline-block absolute right-2.5 top-2 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 pointer-events-none">Ctrl+K</span>
           <div id="quickPageResults" class="hidden" role="listbox"></div>
         </div>
       </div>
-      <div class="flex items-center gap-2 sm:gap-3 text-xs font-semibold shrink-0">
+      <div class="flex items-center gap-2 sm:gap-2.5 text-xs font-semibold shrink-0">
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
           <i class="fa-solid fa-moon" data-theme-icon="dark" aria-hidden="true"></i>
           <i class="fa-solid fa-sun hidden" data-theme-icon="light" aria-hidden="true"></i>
         </button>
-        <span class="hidden sm:inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1.5 rounded-full shadow-sm"><span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span> Online</span>
-        <span id="liveClock" class="bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-full font-mono shadow-sm"></span>
+        <span class="hidden sm:inline-flex items-center gap-2 bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0] px-3 py-1.5 rounded-full"><span class="w-2 h-2 bg-[#059669] rounded-full animate-ping"></span> Online</span>
+        <span id="liveClock" class="bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] px-3 py-1.5 rounded-full font-mono tabular-nums"></span>
         <div class="relative">
-          <button type="button" id="userMenuButton" aria-controls="userMenu" aria-expanded="false" aria-label="Account options for <?= e($_SESSION['user_name'] ?? 'User') ?>" class="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-2 py-1.5 hover:bg-slate-50 transition">
+          <button type="button" id="userMenuButton" aria-controls="userMenu" aria-expanded="false" aria-label="Account options for <?= e($_SESSION['user_name'] ?? 'User') ?>" class="flex items-center gap-2 rounded-full border border-[#CBD5E1] bg-white px-2.5 py-1 hover:bg-[#EEF2FF] transition">
             <?php if ($userProfileImageExists): ?>
               <img src="<?= e($userProfileImage) ?>" alt="" class="w-8 h-8 rounded-full object-cover">
             <?php else: ?>
-              <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-extrabold">
+              <span class="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#3730A3] flex items-center justify-center font-bold">
                 <?= e(strtoupper(substr($_SESSION['user_name'] ?? 'A', 0, 1))) ?>
               </span>
             <?php endif; ?>
             <span class="account-name font-semibold text-slate-700"><?= e($_SESSION['user_name'] ?? 'User') ?></span>
             <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 transition-transform" id="userMenuIcon" aria-hidden="true"></i>
           </button>
-          <div id="userMenu" class="hidden absolute top-full right-0 z-50 mt-2 w-52 rounded-xl border border-slate-300 bg-white p-2 text-slate-700 shadow-xl">
-            <a href="settings.php?tab=users" class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-indigo-50 hover:text-indigo-800 transition">
+          <div id="userMenu" class="hidden absolute top-full right-0 z-50 mt-2 w-52 rounded-2xl border border-[#CBD5E1] bg-white p-2 text-slate-700 shadow-lg">
+            <a href="settings.php?tab=users" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-[#EEF2FF] hover:text-[#3730A3] transition">
               <i class="fa-solid fa-user w-4 text-center"></i> User Profile
             </a>
-            <a href="logout.php" class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 transition">
+            <a href="logout.php" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#9F1239] hover:bg-[#FFE4E6] transition">
               <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Logout
             </a>
           </div>
@@ -505,7 +428,7 @@ $quickNavPages = array_values(array_filter($quickNavPages, static fn($p) => !emp
     </header>
     <script>window.ZA_QUICK_PAGES = <?= json_encode($quickNavPages, JSON_UNESCAPED_SLASHES) ?>;</script>
     <?php if ($isAjaxRequest && ob_get_level() === $ajaxLayoutBufferLevel) ob_end_clean(); ?>
-    <main id="pageContent" class="p-4 md:p-6 lg:p-8 flex-1"
+    <main id="pageContent" class="w-full max-w-7xl mx-auto p-4 md:p-6 flex-1"
       data-page-title="<?= e($pageTitle ?? 'Dashboard') ?>"
       data-current-page="<?= e($currentPage) ?>"
       data-pharmacy-name="<?= e($pharmacy['pharmacy_name']) ?>"

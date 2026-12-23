@@ -121,35 +121,35 @@ include 'includes/layout_top.php';
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
   <div class="animate-fade-up box-indigo box-hover bg-white p-6 rounded-2xl space-y-5">
-    <div class="flex items-center gap-3 border-b pb-4">
-      <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-database"></i></div>
-      <div><h3 class="font-extrabold text-lg text-slate-800">MySQL Database Backup</h3><p class="text-xs text-slate-400">Download or restore all MySQL tables as CSV files.</p></div>
+    <div class="flex items-center gap-3 border-b border-slate-200 pb-4">
+      <div class="w-12 h-12 rounded-xl bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center text-xl"><i class="fa-solid fa-database"></i></div>
+      <div><h3 class="font-bold text-lg text-slate-900">MySQL Database Backup</h3><p class="text-xs text-slate-500">Download or restore all MySQL tables as CSV files.</p></div>
     </div>
-    <a href="backup.php?action=download_database" class="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
+    <a href="backup.php?action=download_database" class="flex items-center justify-center gap-2 w-full bg-[#4F46E5] hover:bg-[#3730A3] text-white font-bold py-3.5 rounded-full transition">
       <i class="fa-solid fa-download"></i> Download Full CSV Backup ZIP
     </a>
-    <form method="POST" enctype="multipart/form-data" class="border-t pt-4 space-y-3">
+    <form method="POST" enctype="multipart/form-data" class="border-t border-slate-200 pt-4 space-y-3">
       <input type="hidden" name="action" value="restore_database">
       <label class="block text-xs font-bold text-slate-600 uppercase">Restore MySQL tables from a CSV backup ZIP</label>
-      <input type="file" name="database_file" accept=".zip" required class="w-full text-xs bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3">
-      <button type="submit" onclick="return confirm('Restore every database table from this ZIP? Current data will be replaced.')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs transition">
+      <input type="file" name="database_file" accept=".zip" required class="w-full text-xs bg-[#F1F5F9] border border-dashed border-[#CBD5E1] rounded-xl p-3">
+      <button type="submit" onclick="return confirm('Restore every database table from this ZIP? Current data will be replaced.')" class="w-full bg-[#1E1B4B] hover:bg-[#2E296B] text-white font-bold py-2.5 rounded-full text-xs transition">
         <i class="fa-solid fa-upload mr-1"></i> Upload &amp; Restore Database
       </button>
     </form>
   </div>
 
   <div class="animate-fade-up delay-1 box-cyan box-hover bg-white p-6 rounded-2xl">
-    <div class="flex justify-between items-center border-b pb-4 mb-4">
-      <div><h3 class="font-extrabold text-lg text-slate-800">MySQL Tables</h3><p class="text-xs text-slate-400">Download an Excel-compatible CSV snapshot of each table.</p></div>
+    <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-4">
+      <div><h3 class="font-bold text-lg text-slate-900">MySQL Tables</h3><p class="text-xs text-slate-500">Download an Excel-compatible CSV snapshot of each table.</p></div>
     </div>
     <div class="space-y-2 max-h-80 overflow-y-auto">
       <?php foreach ($databaseFiles as $table): ?>
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1]">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-table"></i></div>
-            <div><p class="font-bold text-sm text-slate-800"><?= e($table) ?>.csv</p><p class="text-[11px] text-slate-400">MySQL table snapshot</p></div>
+            <div class="w-9 h-9 rounded-xl bg-[#CFFAFE] text-[#155E75] flex items-center justify-center"><i class="fa-solid fa-table"></i></div>
+            <div><p class="font-bold text-sm text-slate-900 font-mono"><?= e($table) ?>.csv</p><p class="text-[11px] text-slate-500">MySQL table snapshot</p></div>
           </div>
-          <a href="backup.php?download_table=<?= e($table) ?>" class="bg-white border border-slate-200 hover:border-emerald-500 text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-file-excel mr-1"></i> Download</a>
+          <a href="backup.php?download_table=<?= e($table) ?>" class="bg-white border border-[#CBD5E1] hover:border-[#0E7490] hover:bg-[#CFFAFE] text-[#155E75] px-3.5 py-1.5 rounded-full text-xs font-bold transition"><i class="fa-solid fa-file-excel mr-1"></i> Download</a>
         </div>
       <?php endforeach; ?>
     </div>
@@ -157,31 +157,31 @@ include 'includes/layout_top.php';
 </div>
 
 <div class="animate-fade-up delay-2 box-emerald bg-white p-6 rounded-2xl mb-6">
-  <div class="flex justify-between items-center border-b pb-4 mb-4">
-    <div><h3 class="font-extrabold text-lg text-slate-800">Business Reports (<code class="text-emerald-600">data/</code>)</h3><p class="text-xs text-slate-400">Derived, Excel-compatible exports from MySQL.</p></div>
-    <form method="POST"><input type="hidden" name="action" value="sync_excel"><button type="submit" class="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white px-3 py-1.5 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-rotate mr-1"></i> Refresh Reports</button></form>
+  <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-4">
+    <div><h3 class="font-bold text-lg text-slate-900">Business Reports (<code class="text-[#059669]">data/</code>)</h3><p class="text-xs text-slate-500">Derived, Excel-compatible exports from MySQL.</p></div>
+    <form method="POST"><input type="hidden" name="action" value="sync_excel"><button type="submit" class="bg-[#D1FAE5] hover:bg-[#059669] text-[#065F46] hover:text-white px-4 py-2 rounded-full text-xs font-bold transition"><i class="fa-solid fa-rotate mr-1"></i> Refresh Reports</button></form>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
     <?php foreach ($excelFiles as $key => $info): $path = __DIR__ . '/data/' . $key . '.csv'; $exists = file_exists($path); ?>
-      <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+      <div class="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1]">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid <?= e($info['icon']) ?>"></i></div>
-          <div class="min-w-0"><p class="font-bold text-sm text-slate-800 truncate"><?= e($info['title']) ?></p><p class="text-[11px] text-slate-400 truncate"><?= e($info['desc']) ?><?= $exists ? ' · ' . round(filesize($path) / 1024, 1) . ' KB' : '' ?></p></div>
+          <div class="w-9 h-9 rounded-xl bg-[#D1FAE5] text-[#065F46] flex items-center justify-center shrink-0"><i class="fa-solid <?= e($info['icon']) ?>"></i></div>
+          <div class="min-w-0"><p class="font-bold text-sm text-slate-900 truncate"><?= e($info['title']) ?></p><p class="text-[11px] text-slate-500 truncate"><?= e($info['desc']) ?><?= $exists ? ' · ' . round(filesize($path) / 1024, 1) . ' KB' : '' ?></p></div>
         </div>
-        <a href="backup.php?download_csv=<?= e($key) ?>" class="bg-white border border-slate-200 text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-download"></i></a>
+        <a href="backup.php?download_csv=<?= e($key) ?>" class="bg-white border border-[#CBD5E1] text-[#059669] hover:bg-[#059669] hover:text-white px-3 py-1.5 rounded-full text-xs font-bold transition"><i class="fa-solid fa-download"></i></a>
       </div>
     <?php endforeach; ?>
   </div>
 </div>
 
 <div class="animate-fade-up delay-3 box-amber bg-white rounded-2xl overflow-hidden">
-  <div class="p-5 border-b border-slate-100"><h3 class="font-extrabold text-slate-800">Security &amp; System Audit Logs</h3></div>
+  <div class="p-5 border-b border-slate-200"><h3 class="font-bold text-slate-900">Security &amp; System Audit Logs</h3></div>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">
-      <thead class="bg-slate-50 text-slate-500 uppercase"><tr><th class="p-3">Event</th><th class="p-3">Details</th><th class="p-3">IP</th><th class="p-3">Time</th></tr></thead>
+      <thead class="bg-[#F1F5F9] text-slate-600 uppercase"><tr><th class="p-3">Event</th><th class="p-3">Details</th><th class="p-3">IP</th><th class="p-3">Time</th></tr></thead>
       <tbody class="divide-y divide-slate-100">
         <?php foreach ($logs as $log): ?>
-          <tr><td class="p-3 font-bold text-emerald-700"><?= e($log['event_type']) ?></td><td class="p-3"><?= e($log['details']) ?></td><td class="p-3 font-mono"><?= e($log['ip_address']) ?></td><td class="p-3 text-slate-400"><?= e($log['created_at']) ?></td></tr>
+          <tr><td class="p-3 font-mono font-bold text-[#4F46E5]"><?= e($log['event_type']) ?></td><td class="p-3"><?= e($log['details']) ?></td><td class="p-3 font-mono"><?= e($log['ip_address']) ?></td><td class="p-3 text-slate-400 font-mono"><?= e($log['created_at']) ?></td></tr>
         <?php endforeach; ?>
         <?php if (empty($logs)): ?><tr><td colspan="4" class="p-5 text-center text-slate-400">No security events recorded yet.</td></tr><?php endif; ?>
       </tbody>

@@ -5,7 +5,7 @@
   const originalTitleSuffix = document.title.includes('|')
     ? document.title.slice(document.title.indexOf('|') + 1).trim()
     : '';
-  const activeClasses = ['bg-gradient-to-r', 'from-emerald-500', 'to-teal-400', 'text-slate-950', 'font-bold', 'shadow-lg'];
+  const activeClasses = ['sidebar-link-active', 'text-white', 'font-bold'];
   let latestRequest = 0;
   let pageIntervals = [];
 
@@ -67,13 +67,10 @@
       const linkUrl = new URL(link.href, window.location.href);
       const isCurrent = linkUrl.pathname === currentPath;
       link.classList.remove(...activeClasses);
-      link.classList.add('text-slate-300', 'hover:bg-white/10', 'hover:text-white');
+      link.classList.add('text-indigo-200');
       if (isCurrent) {
-        link.classList.remove('text-slate-300', 'hover:bg-white/10', 'hover:text-white');
-        const selectedClasses = link.classList.contains('text-xs')
-          ? ['bg-gradient-to-r', 'from-emerald-500', 'to-teal-400', 'text-white', 'font-bold', 'shadow']
-          : activeClasses;
-        link.classList.add(...selectedClasses);
+        link.classList.remove('text-indigo-200');
+        link.classList.add(...activeClasses);
         link.setAttribute('aria-current', 'page');
       } else {
         link.removeAttribute('aria-current');
@@ -88,12 +85,12 @@
       else link.removeAttribute('aria-current');
     });
     const moreButton = document.getElementById('mobileMoreButton');
-    const morePages = ['restock.php', 'low_stock.php', 'sales.php', 'customers.php', 'purchases.php', 'reports.php', 'backup.php', 'settings.php'];
+    const moreMenu = document.getElementById('mobileMoreMenu');
     if (moreButton) {
-      const moreIsCurrent = morePages.includes(currentPage);
+      const moreLinks = moreMenu ? Array.from(moreMenu.querySelectorAll('a[href]')) : [];
+      const moreIsCurrent = moreLinks.some(link => new URL(link.href, window.location.href).pathname === currentPath);
       moreButton.classList.toggle('is-current', moreIsCurrent);
       moreButton.setAttribute('aria-expanded', 'false');
-      const moreMenu = document.getElementById('mobileMoreMenu');
       if (moreMenu) {
         moreMenu.classList.add('hidden');
         moreMenu.classList.remove('is-open');

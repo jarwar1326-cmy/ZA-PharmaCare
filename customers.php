@@ -244,15 +244,15 @@ include 'includes/layout_top.php';
 </div>
 
 <!-- Top Banner Card -->
-<div class="no-print animate-fade-up bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-5 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+<div class="no-print animate-fade-up bg-white rounded-2xl border border-[#CBD5E1] px-6 py-5 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
   <div>
-    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Customer Management</h1>
-    <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 mt-1 flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Customer Management</h1>
+    <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mt-1 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-[#B45309] inline-block"></span>
       <?= strtoupper(date('M Y')) ?> OVERVIEW
     </p>
   </div>
-  <div class="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
+  <div class="inline-flex items-center gap-2 bg-[#EEF2FF] border border-[#C7D2FE] text-[#3730A3] px-4 py-2 rounded-full text-xs font-bold">
     <i class="fa-regular fa-calendar"></i>
     <span><?= date('l, d M Y') ?></span>
   </div>
@@ -260,24 +260,24 @@ include 'includes/layout_top.php';
 
 <!-- 2 Side-by-Side KPI Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-  <div class="animate-fade-up box-hover bg-white rounded-2xl p-6 flex justify-between items-center" style="border: 1.5px solid #f59e0b; box-shadow: 0 8px 22px -8px rgba(245, 158, 11, 0.22);">
+  <div class="animate-fade-up box-amber box-hover bg-white rounded-2xl p-6 flex justify-between items-center">
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">TOTAL CUSTOMERS</p>
-      <h3 class="text-3xl font-extrabold text-slate-900 mt-1 counter"><?= count($customers) ?></h3>
-      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-2">ACTIVE PORTFOLIO</p>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL CUSTOMERS</p>
+      <h3 class="text-3xl font-bold text-slate-900 font-mono mt-1 counter"><?= count($customers) ?></h3>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-[#92400E] mt-2">ACTIVE PORTFOLIO</p>
     </div>
-    <div class="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-xl">
+    <div class="w-12 h-12 rounded-xl bg-[#FEF3C7] text-[#92400E] flex items-center justify-center text-xl">
       <i class="fa-solid fa-users"></i>
     </div>
   </div>
 
-  <div class="animate-fade-up delay-1 box-hover bg-white rounded-2xl p-6 flex justify-between items-center" style="border: 1.5px solid #f43f5e; box-shadow: 0 8px 22px -8px rgba(244, 63, 94, 0.22);">
+  <div class="animate-fade-up delay-1 box-rose box-hover bg-white rounded-2xl p-6 flex justify-between items-center">
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">TOTAL OUTSTANDING DEBT</p>
-      <h3 class="text-3xl font-extrabold text-rose-600 mt-1 counter">Rs. <?= number_format($totalUdhar, 0) ?></h3>
-      <p class="text-[11px] font-bold uppercase tracking-wider text-rose-500 mt-2">TOTAL COLLECTION PENDING (<?= $udharCount ?> ACCOUNTS)</p>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL OUTSTANDING DEBT</p>
+      <h3 class="text-3xl font-bold text-[#9F1239] font-mono mt-1 counter tabular-nums">Rs. <?= number_format($totalUdhar, 0) ?></h3>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-[#E11D48] mt-2">TOTAL COLLECTION PENDING (<?= $udharCount ?> ACCOUNTS)</p>
     </div>
-    <div class="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-xl">
+    <div class="w-12 h-12 rounded-xl bg-[#FFE4E6] text-[#9F1239] flex items-center justify-center text-xl">
       <i class="fa-solid fa-file-invoice-dollar"></i>
     </div>
   </div>
@@ -288,12 +288,12 @@ include 'includes/layout_top.php';
   <div class="relative flex-1 max-w-md">
     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
     <input type="text" id="custSearch" onkeyup="applyCustomerView()" placeholder="Search by name or phone..."
-      class="w-full bg-white border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-amber-500">
+      class="w-full bg-white border border-[#CBD5E1] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-[#4F46E5]">
   </div>
 
   <div class="flex flex-wrap items-center gap-2.5">
     <label for="custSort" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">SORT BY:</label>
-    <select id="custSort" onchange="applyCustomerView()" class="bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm">
+    <select id="custSort" onchange="applyCustomerView()" class="bg-white border border-[#CBD5E1] rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700">
       <option value="name_asc" <?= $initialFilter === 'all' ? 'selected' : '' ?>>Name (A-Z)</option>
       <option value="debt_desc">Highest Debt First</option>
       <option value="udhar_only" <?= $initialFilter === 'udhar' ? 'selected' : '' ?>>Udhar Pending Only</option>
@@ -301,23 +301,23 @@ include 'includes/layout_top.php';
       <option value="newest">Newest First</option>
     </select>
 
-    <button type="button" onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-blue-700 shadow">
+    <button type="button" onclick="window.print()" class="bg-[#4F46E5] hover:bg-[#3730A3] text-white px-4 py-2.5 rounded-full font-bold text-xs transition">
       <i class="fa-solid fa-print mr-1.5"></i> Print / Save PDF
     </button>
-    <button type="button" onclick="openUdharModal(null, 'Udhar')" class="bg-rose-700 hover:bg-rose-800 text-white hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-rose-800 shadow">
+    <button type="button" onclick="openUdharModal(null, 'Udhar')" class="bg-[#E11D48] hover:bg-[#9F1239] text-white px-4 py-2.5 rounded-full font-bold text-xs transition">
       <i class="fa-solid fa-hand-holding-dollar mr-1"></i> Add Udhar
     </button>
-    <button type="button" onclick="openCustModal('add')" class="bg-amber-800 hover:bg-amber-900 text-white hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-amber-900 shadow">
+    <button type="button" onclick="openCustModal('add')" class="bg-[#B45309] hover:bg-[#92400E] text-white px-4 py-2.5 rounded-full font-bold text-xs transition">
       <i class="fa-solid fa-user-plus mr-1.5"></i> Add Customer
     </button>
   </div>
 </div>
 
 <!-- Customer Table -->
-<div class="animate-fade-up delay-2 bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden mb-6">
+<div class="animate-fade-up delay-2 bg-white rounded-2xl border border-[#CBD5E1] overflow-hidden mb-6">
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm" id="customerTable">
-      <thead style="background: linear-gradient(90deg, #92400e, #78350f);" class="text-white uppercase text-[11px] font-extrabold tracking-wider">
+      <thead style="background: #1e1b4b;" class="text-white uppercase text-[11px] font-bold tracking-wider">
         <tr>
           <th class="px-4 py-3.5 w-16">SR #</th>
           <th class="px-4 py-3.5">CUSTOMER NAME</th>
@@ -332,7 +332,7 @@ include 'includes/layout_top.php';
           $due = !empty($c['next_refill_date']) && strtotime($c['next_refill_date']) <= strtotime('+7 days');
           $udhar = (float)($c['udhar_balance'] ?? 0);
         ?>
-        <tr class="cust-row hover:bg-amber-50/40 transition"
+        <tr class="cust-row hover:bg-[#EEF2FF]/60 transition"
             data-id="<?= (int)$c['id'] ?>"
             data-name="<?= e(strtolower($c['name'])) ?>"
             data-debt="<?= $udhar ?>"
@@ -343,13 +343,13 @@ include 'includes/layout_top.php';
             <p class="font-bold text-slate-900"><?= e($c['name']) ?></p>
             <div class="flex flex-wrap gap-1 mt-1">
               <?php if (!empty($c['chronic_condition'])): ?>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold"><?= e($c['chronic_condition']) ?></span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#5B21B6] font-bold"><?= e($c['chronic_condition']) ?></span>
               <?php endif; ?>
               <?php if (!empty($c['next_refill_date'])): ?>
-                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold <?= $due ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600' ?>">Refill: <?= e($c['next_refill_date']) ?></span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold <?= $due ? 'bg-[#FEF3C7] text-[#92400E]' : 'bg-[#F1F5F9] text-slate-600' ?>">Refill: <?= e($c['next_refill_date']) ?></span>
               <?php endif; ?>
               <?php if (!empty($c['allergies'])): ?>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">Allergy: <?= e($c['allergies']) ?></span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#FFE4E6] text-[#9F1239] font-bold">Allergy: <?= e($c['allergies']) ?></span>
               <?php endif; ?>
             </div>
           </td>
@@ -362,11 +362,11 @@ include 'includes/layout_top.php';
           </td>
           <td class="px-4 py-3.5">
             <?php if ($udhar > 0): ?>
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 border border-rose-300">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold font-mono bg-[#FFE4E6] text-[#9F1239] border border-rose-200 tabular-nums">
                 Rs. <?= number_format($udhar, 2) ?>
               </span>
             <?php else: ?>
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-300">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold font-mono bg-[#D1FAE5] text-[#065F46] border border-emerald-200 tabular-nums">
                 Rs. 0 (Clear)
               </span>
             <?php endif; ?>
@@ -374,24 +374,24 @@ include 'includes/layout_top.php';
           <td class="px-4 py-3.5 text-center whitespace-nowrap space-x-1 no-print">
             <?php if ($udhar > 0): ?>
               <button onclick='openUdharModal(<?= (int)$c["id"] ?>, "Payment", <?= json_encode($c["name"]) ?>, <?= $udhar ?>)'
-                class="bg-emerald-600 hover:bg-emerald-700 text-white hover:text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Receive Vasooli (Moves to Sales History)">
+                class="bg-[#059669] hover:bg-[#065F46] text-white px-3 py-1.5 rounded-full text-xs font-bold transition" title="Receive Vasooli (Moves to Sales History)">
                 <i class="fa-solid fa-money-bill-wave mr-1"></i> Vasooli
               </button>
               <form method="POST" class="inline" onsubmit="return confirm('Delete all Udhar balance and pending Udhar bills for <?= e($c['name']) ?>?')">
                 <input type="hidden" name="action" value="clear_udhar">
                 <input type="hidden" name="customer_id" value="<?= (int)$c['id'] ?>">
-                <button type="submit" class="bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Delete Udhar">
+                <button type="submit" class="bg-[#FFE4E6] border border-rose-200 text-[#9F1239] hover:bg-[#E11D48] hover:text-white px-3 py-1.5 rounded-full text-xs font-bold transition" title="Delete Udhar">
                   <i class="fa-solid fa-eraser mr-1"></i> Del Udhar
                 </button>
               </form>
             <?php endif; ?>
-            <button onclick='viewKhata(<?= (int)$c["id"] ?>)' class="bg-indigo-50 text-indigo-700 border border-indigo-300 hover:bg-indigo-600 hover:text-white px-2.5 py-1.5 rounded-xl text-xs font-bold" title="View Khata Ledger">
+            <button onclick='viewKhata(<?= (int)$c["id"] ?>)' class="bg-[#EEF2FF] text-[#3730A3] border border-[#C7D2FE] hover:bg-[#4F46E5] hover:text-white px-3 py-1.5 rounded-full text-xs font-bold transition" title="View Khata Ledger">
               <i class="fa-solid fa-book mr-1"></i> Khata
             </button>
-            <button onclick='openCustModal("edit", <?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-blue-600 bg-blue-50 border border-blue-200 hover:bg-blue-600 hover:text-white p-2 rounded-xl" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+            <button onclick='openCustModal("edit", <?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-[#0E7490] bg-[#CFFAFE] border border-cyan-200 hover:bg-[#0E7490] hover:text-white p-2 rounded-xl transition" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
             <form method="POST" class="inline" onsubmit="return confirm('Delete this customer and all their Khata history?')">
               <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
-              <button type="submit" class="text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white p-2 rounded-xl" title="Delete Customer"><i class="fa-solid fa-trash"></i></button>
+              <button type="submit" class="text-[#9F1239] bg-[#FFE4E6] border border-rose-200 hover:bg-[#E11D48] hover:text-white p-2 rounded-xl transition" title="Delete Customer"><i class="fa-solid fa-trash"></i></button>
             </form>
           </td>
         </tr>
@@ -405,28 +405,28 @@ include 'includes/layout_top.php';
 </div>
 
 <!-- Recent Udhar & Vasooli Activity (With Delete Button) -->
-<div class="no-print animate-fade-up delay-3 box-purple bg-white rounded-2xl overflow-hidden">
+<div class="no-print animate-fade-up delay-3 box-violet bg-white rounded-2xl overflow-hidden">
   <div class="p-4 border-b border-slate-200 flex justify-between items-center">
-    <h3 class="font-extrabold text-slate-800 text-base"><i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1.5"></i> Recent Udhar &amp; Vasooli Activity</h3>
+    <h3 class="font-bold text-slate-900 text-base"><i class="fa-solid fa-clock-rotate-left text-[#B45309] mr-1.5"></i> Recent Udhar &amp; Vasooli Activity</h3>
     <span class="text-xs text-slate-500">Last 15 Khata entries (<?= $refillDueCount ?> refills due)</span>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">
-      <thead class="bg-slate-100/80 text-slate-500 uppercase"><tr><th class="p-3">Customer</th><th class="p-3">Type</th><th class="p-3">Amount</th><th class="p-3">Method</th><th class="p-3">Note</th><th class="p-3">Date</th><th class="p-3 text-center">Delete</th></tr></thead>
+      <thead class="bg-[#F1F5F9] text-slate-600 uppercase"><tr><th class="p-3">Customer</th><th class="p-3">Type</th><th class="p-3">Amount</th><th class="p-3">Method</th><th class="p-3">Note</th><th class="p-3">Date</th><th class="p-3 text-center">Delete</th></tr></thead>
       <tbody class="divide-y divide-slate-100">
         <?php foreach ($recentUdharTxns as $t): ?>
           <tr>
             <td class="p-3 font-bold text-slate-800"><?= e($t['customer_name']) ?> <span class="font-mono text-slate-400"><?= e($t['customer_phone'] ?? '') ?></span></td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold <?= $t['txn_type'] === 'Payment' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' ?>"><?= e($t['txn_type'] === 'Payment' ? 'Vasooli' : 'Udhar') ?></span></td>
-            <td class="p-3 font-extrabold <?= $t['txn_type'] === 'Payment' ? 'text-emerald-700' : 'text-rose-700' ?>">Rs. <?= number_format((float)$t['amount'], 2) ?></td>
+            <td class="p-3"><span class="px-2.5 py-0.5 rounded-full font-bold <?= $t['txn_type'] === 'Payment' ? 'bg-[#D1FAE5] text-[#065F46]' : 'bg-[#FFE4E6] text-[#9F1239]' ?>"><?= e($t['txn_type'] === 'Payment' ? 'Vasooli' : 'Udhar') ?></span></td>
+            <td class="p-3 font-mono font-bold tabular-nums <?= $t['txn_type'] === 'Payment' ? 'text-[#059669]' : 'text-[#E11D48]' ?>">Rs. <?= number_format((float)$t['amount'], 2) ?></td>
             <td class="p-3"><?= e($t['payment_method']) ?></td>
             <td class="p-3 text-slate-500"><?= e($t['note'] ?: '-') ?></td>
-            <td class="p-3 text-slate-400"><?= date('d M Y, h:i A', strtotime($t['created_at'])) ?></td>
+            <td class="p-3 text-slate-400 font-mono"><?= date('d M Y, h:i A', strtotime($t['created_at'])) ?></td>
             <td class="p-3 text-center">
               <form method="POST" class="inline" onsubmit="return confirm('Delete this Udhar transaction entry?')">
                 <input type="hidden" name="action" value="delete_udhar_txn">
                 <input type="hidden" name="txn_id" value="<?= (int)$t['id'] ?>">
-                <button type="submit" class="text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white px-2.5 py-1 rounded-lg font-bold" title="Delete Entry">
+                <button type="submit" class="text-[#9F1239] bg-[#FFE4E6] border border-rose-200 hover:bg-[#E11D48] hover:text-white px-2.5 py-1 rounded-lg font-bold transition" title="Delete Entry">
                   <i class="fa-solid fa-trash"></i>
                 </button>
               </form>
@@ -464,8 +464,8 @@ include 'includes/layout_top.php';
       <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-500 mb-1">Address</label><input type="text" name="address" id="c_addr" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
       <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-500 mb-1">Clinical Notes</label><input type="text" name="notes" id="c_notes" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
       <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('custModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 font-semibold">Cancel</button>
-        <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white font-bold">Save Customer</button>
+        <button type="button" onclick="document.getElementById('custModal').classList.add('hidden')" class="px-4 py-2 rounded-full bg-[#F1F5F9] font-semibold">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-full bg-[#B45309] hover:bg-[#92400E] text-white font-bold">Save Customer</button>
       </div>
     </form>
   </div>
@@ -510,8 +510,8 @@ include 'includes/layout_top.php';
         <input type="text" name="note" placeholder="e.g. Partial payment, slip #..." class="w-full border border-slate-300 rounded-xl px-3 py-2">
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('udharModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 font-semibold">Cancel</button>
-        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold">Save Khata Entry</button>
+        <button type="button" onclick="document.getElementById('udharModal').classList.add('hidden')" class="px-4 py-2 rounded-full bg-[#F1F5F9] font-semibold">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-full bg-[#4F46E5] hover:bg-[#3730A3] text-white font-bold">Save Khata Entry</button>
       </div>
     </form>
   </div>

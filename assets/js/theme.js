@@ -10,16 +10,16 @@
       const options = chart.config.options;
       if (!options) return;
 
-      options.color = isDark ? '#e7e0ec' : '#666666';
+      options.color = isDark ? '#cbd5e1' : '#475569';
       options.plugins = options.plugins || {};
       options.plugins.legend = options.plugins.legend || {};
       options.plugins.legend.labels = options.plugins.legend.labels || {};
-      options.plugins.legend.labels.color = isDark ? '#e7e0ec' : '#666666';
+      options.plugins.legend.labels.color = isDark ? '#cbd5e1' : '#475569';
       Object.values(options.scales || {}).forEach((scale) => {
         scale.ticks = scale.ticks || {};
-        scale.ticks.color = isDark ? '#e7e0ec' : '#666666';
+        scale.ticks.color = isDark ? '#cbd5e1' : '#475569';
         scale.grid = scale.grid || {};
-        scale.grid.color = isDark ? '#4a4453' : '#e5e7eb';
+        scale.grid.color = isDark ? '#334155' : '#e2e8f0';
       });
       chart.update('none');
     });

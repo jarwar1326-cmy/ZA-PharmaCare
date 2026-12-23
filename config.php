@@ -53,7 +53,7 @@ function isAppInstalled($pdo) {
 function requireFreshInstall() {
     global $pdo;
     $current = basename($_SERVER['PHP_SELF']);
-    $publicInstallerPages = ['install.php', 'legal.php', 'locked.php', 'unlock.php'];
+    $publicInstallerPages = ['install.php', 'legal.php', 'terms.php', 'locked.php', 'unlock.php'];
     if (!isAppInstalled($pdo) && !in_array($current, $publicInstallerPages, true)) {
         header('Location: install.php');
         exit;
@@ -103,6 +103,26 @@ function syncSalesExcel($pdo) {
 function syncInventoryExcel($pdo) {
     $rows = $pdo->query("SELECT id, name, generic_name, strength, manufacturer, category, batch_no, manufacturing_date, expiry_date, quantity, cost_price, selling_price, requires_rx, is_cold_chain FROM medicines ORDER BY id DESC")->fetchAll(PDO::FETCH_NUM);
     writeCsvFile('inventory.csv', ['ID', 'Medicine Name', 'Generic Formula', 'Strength', 'Manufacturer', 'Category', 'Batch No', 'Manufacturing Date', 'Expiry Date', 'Stock Qty', 'Cost Price (PKR)', 'Selling Price (PKR)', 'Rx Required', 'Cold Chain'], $rows);
+}
+
+function medicineDisplayDetails(array $medicine): array {
+    $name = trim((string)($medicine['name'] ?? ''));
+    $strength = trim((string)($medicine['strength'] ?? ''));
+    if (preg_match('/^(.*?)\s+((?:\d+(?:\.\d+)?\s*)(?:mg|mcg|g|ml|iu)(?:\s*\/\s*\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml))?)$/i', $name, $parts)) {
+        $name = trim($parts[1]) ?: $name;
+        if ($strength === '') $strength = trim($parts[2]);
+    }
+    return ['name' => $name, 'strength' => $strength];
+}
+
+function medicineVariantGroupKey(array $medicine): string {
+    $details = medicineDisplayDetails($medicine);
+    return implode("\x1F", [
+        strtolower($details['name']),
+        strtolower(trim((string)($medicine['generic_name'] ?? ''))),
+        strtolower(trim((string)($medicine['manufacturer'] ?? ''))),
+        strtolower(trim((string)($medicine['category'] ?? '')))
+    ]);
 }
 
 function syncSettingsExcel($pdo) {
@@ -194,9 +214,10 @@ function executeSaleTransaction($pdo, array $items, array $meta = []) {
             $pdo->prepare('UPDATE medicines SET quantity = quantity - ? WHERE id = ?')->execute([$quantity, $medicineId]);
             $lineTotal = round((float)$medicine['selling_price'] * $quantity, 2);
             $subtotal += $lineTotal;
+            $displayDetails = medicineDisplayDetails($medicine);
             $verifiedItems[] = [
                 'medicine_id' => $medicineId,
-                'medicine_name' => $medicine['name'] . (!empty($medicine['strength']) ? ' (' . $medicine['strength'] . ')' : ''),
+                'medicine_name' => $displayDetails['name'] . ($displayDetails['strength'] !== '' ? ' (' . $displayDetails['strength'] . ')' : ''),
                 'quantity' => $quantity,
                 'unit_price' => (float)$medicine['selling_price'],
                 'unit_cost' => (float)$medicine['cost_price'],

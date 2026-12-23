@@ -6,7 +6,7 @@ An offline-ready pharmacy management and point-of-sale (POS) web application for
 
 - **Dashboard:** Sales and profit summaries, stock and expiry alerts, refill reminders, and inventory charts.
 - **POS and sales:** Fast billing, multiple payment methods, partial payments and Udhar, receipts, returns, and refunds.
-- **Inventory:** Medicine catalog, batch and expiry tracking, stock levels, and restocking.
+- **Inventory:** Medicine catalog, batch and expiry tracking, stock levels, restocking, and bulk spreadsheet imports for CSV, XLS, XLSX, XLSM, ODS, SLK, and Gnumeric files.
 - **Customers and suppliers:** Customer profiles, Udhar ledger, supplier balances, purchase receiving, and near-expiry returns.
 - **Reports and backups:** Sales and profit reports, CSV exports, and database backup/restore.
 - **Software updates:** Admins can check for and install published stable GitHub Releases from Settings. Application updates preserve pharmacy data, reports, and uploads.

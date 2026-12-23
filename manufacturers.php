@@ -88,24 +88,24 @@ include 'includes/layout_top.php';
 ?>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-  <div class="lg:col-span-1 bg-white p-5 rounded-2xl border border-slate-200">
+  <div class="lg:col-span-1 box-cyan bg-white p-5 rounded-2xl">
     <div class="flex items-start gap-3 mb-4">
-      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-industry"></i></div>
-      <div><h2 class="font-extrabold text-slate-800">Add Manufacturer</h2><p class="text-xs text-slate-500">Contact, licensing and product details</p></div>
+      <div class="w-10 h-10 rounded-xl bg-[#CFFAFE] text-[#155E75] flex items-center justify-center"><i class="fa-solid fa-industry"></i></div>
+      <div><h2 class="font-bold text-slate-900">Add Manufacturer</h2><p class="text-xs text-slate-500">Contact, licensing and product details</p></div>
     </div>
     <?php if (canManageInventory()): ?>
     <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
       <input type="hidden" name="action" value="add">
-      <label class="sm:col-span-2"><span class="block text-xs font-bold text-slate-500 mb-1">Company Name *</span><input name="company_name" required maxlength="160" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label><span class="block text-xs font-bold text-slate-500 mb-1">Contact Person</span><input name="contact_person" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label><span class="block text-xs font-bold text-slate-500 mb-1">Phone</span><input name="phone" type="tel" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label><span class="block text-xs font-bold text-slate-500 mb-1">Email</span><input name="email" type="email" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label><span class="block text-xs font-bold text-slate-500 mb-1">Website</span><input name="website" type="url" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label><span class="block text-xs font-bold text-slate-500 mb-1">City</span><input name="city" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label><span class="block text-xs font-bold text-slate-500 mb-1">License / Registration</span><input name="license_no" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label class="sm:col-span-2"><span class="block text-xs font-bold text-slate-500 mb-1">Office Address</span><input name="address" class="w-full border border-slate-200 rounded-xl px-3 py-2"></label>
-      <label class="sm:col-span-2"><span class="block text-xs font-bold text-slate-500 mb-1">Notes</span><textarea name="notes" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea></label>
-      <button class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-2.5 font-bold"><i class="fa-solid fa-plus mr-1"></i> Save Manufacturer</button>
+      <label class="sm:col-span-2"><span class="block text-xs font-bold text-slate-500 mb-1">Company Name *</span><input name="company_name" required maxlength="160" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label><span class="block text-xs font-bold text-slate-500 mb-1">Contact Person</span><input name="contact_person" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label><span class="block text-xs font-bold text-slate-500 mb-1">Phone</span><input name="phone" type="tel" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label><span class="block text-xs font-bold text-slate-500 mb-1">Email</span><input name="email" type="email" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label><span class="block text-xs font-bold text-slate-500 mb-1">Website</span><input name="website" type="url" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label><span class="block text-xs font-bold text-slate-500 mb-1">City</span><input name="city" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label><span class="block text-xs font-bold text-slate-500 mb-1">License / Registration</span><input name="license_no" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label class="sm:col-span-2"><span class="block text-xs font-bold text-slate-500 mb-1">Office Address</span><input name="address" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></label>
+      <label class="sm:col-span-2"><span class="block text-xs font-bold text-slate-500 mb-1">Notes</span><textarea name="notes" rows="2" class="w-full border border-[#CBD5E1] rounded-xl px-3 py-2"></textarea></label>
+      <button class="sm:col-span-2 bg-[#4F46E5] hover:bg-[#3730A3] text-white rounded-full py-2.5 font-bold transition"><i class="fa-solid fa-plus mr-1"></i> Save Manufacturer</button>
     </form>
     <?php else: ?>
       <p class="text-sm text-slate-500">View-only access.</p>
@@ -114,15 +114,15 @@ include 'includes/layout_top.php';
 
   <div class="lg:col-span-2 space-y-4">
     <div class="grid grid-cols-2 gap-4">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200"><p class="text-xs font-bold uppercase text-slate-500">Manufacturers</p><p class="text-2xl font-extrabold text-emerald-700 mt-1"><?= count($manufacturers) ?></p></div>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200"><p class="text-xs font-bold uppercase text-slate-500">Medicine Catalog</p><p class="text-2xl font-extrabold text-slate-800 mt-1"><?= $productCount ?></p></div>
+      <div class="box-indigo bg-white p-5 rounded-2xl"><p class="text-xs font-bold uppercase text-slate-500">Manufacturers</p><p class="text-2xl font-bold text-[#4F46E5] font-mono mt-1"><?= count($manufacturers) ?></p></div>
+      <div class="box-emerald bg-white p-5 rounded-2xl"><p class="text-xs font-bold uppercase text-slate-500">Medicine Catalog</p><p class="text-2xl font-bold text-[#059669] font-mono mt-1"><?= $productCount ?></p></div>
     </div>
-    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 text-sm text-emerald-900">
+    <div class="bg-[#EEF2FF] border border-[#C7D2FE] rounded-2xl p-4 text-sm text-[#3730A3]">
       <i class="fa-solid fa-circle-info mr-1"></i> Manufacturers saved here automatically appear in the medicine form and bulk-import template workflow.
     </div>
     <label class="block relative">
       <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
-      <input id="manufacturerSearch" oninput="filterManufacturers()" placeholder="Search manufacturer, contact, city or product..." class="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm">
+      <input id="manufacturerSearch" oninput="filterManufacturers()" placeholder="Search manufacturer, contact, city or product..." class="w-full bg-white border border-[#CBD5E1] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-[#4F46E5]">
     </label>
   </div>
 </div>
@@ -134,12 +134,12 @@ include 'includes/layout_top.php';
   $productSearch = implode(' ', array_map(static fn($product) => $product['name'] . ' ' . $product['strength'] . ' ' . $product['generic_name'], $products));
   $searchText = strtolower($manufacturer['company_name'] . ' ' . $manufacturer['contact_person'] . ' ' . $manufacturer['phone'] . ' ' . $manufacturer['email'] . ' ' . $manufacturer['city'] . ' ' . $productSearch);
 ?>
-  <article class="manufacturer-card bg-white rounded-2xl border border-slate-200 overflow-hidden" data-search="<?= e($searchText) ?>">
+  <article class="manufacturer-card bg-white rounded-2xl border border-[#CBD5E1] overflow-hidden" data-search="<?= e($searchText) ?>">
     <div class="p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="font-extrabold text-lg text-slate-800"><?= e($manufacturer['company_name']) ?></h2>
-          <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold"><?= count($products) ?> products</span>
+          <h2 class="font-bold text-lg text-slate-900"><?= e($manufacturer['company_name']) ?></h2>
+          <span class="px-3 py-1 rounded-full bg-[#CFFAFE] text-[#155E75] text-xs font-bold"><?= count($products) ?> products</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 mt-2 text-sm text-slate-600">
           <?php if ($manufacturer['contact_person']): ?><p><i class="fa-solid fa-user w-5 text-slate-400"></i><?= e($manufacturer['contact_person']) ?></p><?php endif; ?>
@@ -154,35 +154,35 @@ include 'includes/layout_top.php';
       </div>
       <?php if (canManageInventory()): ?>
       <details class="w-full lg:w-auto lg:min-w-72">
-        <summary class="cursor-pointer text-sm font-bold text-emerald-700 hover:text-emerald-900">Edit details</summary>
+        <summary class="cursor-pointer text-sm font-bold text-[#4F46E5] hover:text-[#3730A3]">Edit details</summary>
         <form method="POST" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           <input type="hidden" name="action" value="edit"><input type="hidden" name="id" value="<?= (int)$manufacturer['id'] ?>">
-          <input name="company_name" required value="<?= e($manufacturer['company_name']) ?>" placeholder="Company Name" class="sm:col-span-2 border rounded-lg px-2.5 py-2">
-          <input name="contact_person" value="<?= e($manufacturer['contact_person']) ?>" placeholder="Contact Person" class="border rounded-lg px-2.5 py-2">
-          <input name="phone" value="<?= e($manufacturer['phone']) ?>" placeholder="Phone" class="border rounded-lg px-2.5 py-2">
-          <input name="email" type="email" value="<?= e($manufacturer['email']) ?>" placeholder="Email" class="border rounded-lg px-2.5 py-2">
-          <input name="website" type="url" value="<?= e($manufacturer['website']) ?>" placeholder="Website" class="border rounded-lg px-2.5 py-2">
-          <input name="city" value="<?= e($manufacturer['city']) ?>" placeholder="City" class="border rounded-lg px-2.5 py-2">
-          <input name="license_no" value="<?= e($manufacturer['license_no']) ?>" placeholder="License" class="border rounded-lg px-2.5 py-2">
-          <input name="address" value="<?= e($manufacturer['address']) ?>" placeholder="Address" class="sm:col-span-2 border rounded-lg px-2.5 py-2">
-          <textarea name="notes" rows="2" placeholder="Notes" class="sm:col-span-2 border rounded-lg px-2.5 py-2"><?= e($manufacturer['notes']) ?></textarea>
-          <button class="sm:col-span-2 bg-emerald-600 text-white rounded-lg py-2 font-bold">Update Manufacturer</button>
+          <input name="company_name" required value="<?= e($manufacturer['company_name']) ?>" placeholder="Company Name" class="sm:col-span-2 border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="contact_person" value="<?= e($manufacturer['contact_person']) ?>" placeholder="Contact Person" class="border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="phone" value="<?= e($manufacturer['phone']) ?>" placeholder="Phone" class="border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="email" type="email" value="<?= e($manufacturer['email']) ?>" placeholder="Email" class="border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="website" type="url" value="<?= e($manufacturer['website']) ?>" placeholder="Website" class="border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="city" value="<?= e($manufacturer['city']) ?>" placeholder="City" class="border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="license_no" value="<?= e($manufacturer['license_no']) ?>" placeholder="License" class="border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <input name="address" value="<?= e($manufacturer['address']) ?>" placeholder="Address" class="sm:col-span-2 border border-[#CBD5E1] rounded-xl px-2.5 py-2">
+          <textarea name="notes" rows="2" placeholder="Notes" class="sm:col-span-2 border border-[#CBD5E1] rounded-xl px-2.5 py-2"><?= e($manufacturer['notes']) ?></textarea>
+          <button class="sm:col-span-2 bg-[#4F46E5] hover:bg-[#3730A3] text-white rounded-full py-2 font-bold">Update Manufacturer</button>
         </form>
         <form method="POST" onsubmit="return confirm('Delete this manufacturer?');" class="mt-2">
           <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$manufacturer['id'] ?>">
-          <button class="text-xs text-rose-700 font-bold hover:underline">Delete manufacturer</button>
+          <button class="text-xs text-[#9F1239] font-bold hover:underline">Delete manufacturer</button>
         </form>
       </details>
       <?php endif; ?>
     </div>
-    <div class="border-t border-slate-100 px-5 py-3 bg-slate-50/70">
+    <div class="border-t border-slate-100 px-5 py-3 bg-[#F8FAFC]">
       <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Products</h3>
       <?php if ($products): ?>
         <div class="flex flex-wrap gap-2">
           <?php foreach ($products as $product): ?>
-          <span class="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700">
-            <span class="font-bold"><?= e($product['name']) ?></span><?= $product['strength'] ? '<span class="text-emerald-700">' . e($product['strength']) . '</span>' : '' ?>
-            <span class="text-slate-400">Stock <?= (int)$product['quantity'] ?></span>
+          <span class="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#CBD5E1] px-2.5 py-1.5 text-xs text-slate-700">
+            <span class="font-bold"><?= e($product['name']) ?></span><?= $product['strength'] ? '<span class="text-[#0E7490] font-semibold">' . e($product['strength']) . '</span>' : '' ?>
+            <span class="text-slate-400 font-mono">Stock <?= (int)$product['quantity'] ?></span>
           </span>
           <?php endforeach; ?>
         </div>
@@ -190,7 +190,7 @@ include 'includes/layout_top.php';
     </div>
   </article>
 <?php endforeach; ?>
-<?php if (!$manufacturers): ?><div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No manufacturers have been added yet.</div><?php endif; ?>
+<?php if (!$manufacturers): ?><div class="bg-white rounded-2xl border border-[#CBD5E1] p-8 text-center text-sm text-slate-500">No manufacturers have been added yet.</div><?php endif; ?>
 </div>
 
 <script>

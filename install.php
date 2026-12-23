@@ -95,38 +95,38 @@ $pharmacy = getPharmacySettings($pdo);
   <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/assets/css/theme.css') ?>">
 </head>
-<body class="min-h-screen bg-slate-50 p-4 md:p-8">
+<body class="min-h-screen bg-[#F8FAFC] p-4 md:p-8">
   <main class="max-w-5xl mx-auto">
-    <div class="grid md:grid-cols-[280px_1fr] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-      <aside class="bg-teal-800 p-6 md:p-8 text-white">
-        <div class="w-12 h-12 rounded-xl bg-white/15 grid place-items-center text-xl"><i class="fa-solid fa-kit-medical"></i></div>
-        <h1 class="mt-5 text-2xl font-extrabold"><?= e($pharmacy['pharmacy_name']) ?></h1>
-        <p class="mt-2 text-sm text-teal-100">Complete software installation</p>
+    <div class="grid md:grid-cols-[280px_1fr] overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white">
+      <aside class="bg-[#1E1B4B] p-6 md:p-8 text-white">
+        <div class="w-12 h-12 rounded-xl bg-[#4F46E5] grid place-items-center text-xl"><i class="fa-solid fa-kit-medical"></i></div>
+        <h1 class="mt-5 text-2xl font-bold"><?= e($pharmacy['pharmacy_name']) ?></h1>
+        <p class="mt-2 text-sm text-[#C7D2FE]">Complete software installation</p>
         <div class="mt-8 space-y-4 text-sm">
-          <div class="flex gap-3"><span class="w-7 h-7 rounded-full bg-white text-teal-800 grid place-items-center font-bold">1</span><span>System requirements</span></div>
-          <div class="flex gap-3"><span class="w-7 h-7 rounded-full bg-white/15 grid place-items-center font-bold">2</span><span>Pharmacy &amp; admin details</span></div>
-          <div class="flex gap-3"><span class="w-7 h-7 rounded-full bg-white/15 grid place-items-center font-bold">3</span><span>License acceptance</span></div>
+          <div class="flex gap-3 items-center"><span class="w-7 h-7 rounded-full bg-white text-[#1E1B4B] grid place-items-center font-bold">1</span><span>System requirements</span></div>
+          <div class="flex gap-3 items-center"><span class="w-7 h-7 rounded-full bg-[#2E296B] text-[#C7D2FE] grid place-items-center font-bold">2</span><span>Pharmacy &amp; admin details</span></div>
+          <div class="flex gap-3 items-center"><span class="w-7 h-7 rounded-full bg-[#2E296B] text-[#C7D2FE] grid place-items-center font-bold">3</span><span>License acceptance</span></div>
         </div>
       </aside>
 
       <section class="p-5 md:p-8">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <div class="text-xs font-bold uppercase tracking-widest text-teal-700">Initial Setup</div>
-            <h2 class="mt-1 text-xl font-extrabold text-slate-800">Configure this installation</h2>
+            <div class="text-xs font-bold uppercase tracking-widest text-[#4F46E5]">Initial Setup</div>
+            <h2 class="mt-1 text-xl font-bold text-[#0F172A]">Configure this installation</h2>
           </div>
-          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"><i class="fa-solid fa-moon" data-theme-icon="dark"></i></button>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"><i class="fa-solid fa-moon" data-theme-icon="dark"></i><i class="fa-solid fa-sun hidden" data-theme-icon="light"></i></button>
         </div>
 
         <?php if ($error): ?>
-          <div class="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><i class="fa-solid fa-circle-exclamation mr-2"></i><?= e($error) ?></div>
+          <div class="mt-5 rounded-xl border border-rose-200 bg-[#FFE4E6] p-3 text-sm text-[#9F1239]"><i class="fa-solid fa-circle-exclamation mr-2"></i><?= e($error) ?></div>
         <?php endif; ?>
 
         <div class="mt-6 grid gap-3">
           <?php foreach ($requirements as $name => $ok): ?>
-            <div class="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm">
+            <div class="flex items-center justify-between rounded-xl border border-[#CBD5E1] px-4 py-3 text-sm">
               <span class="font-semibold text-slate-700"><?= e($name) ?></span>
-              <span class="<?= $ok ? 'text-emerald-700' : 'text-red-700' ?> font-bold">
+              <span class="<?= $ok ? 'text-[#059669]' : 'text-[#E11D48]' ?> font-bold">
                 <i class="fa-solid <?= $ok ? 'fa-circle-check' : 'fa-circle-xmark' ?> mr-1"></i><?= $ok ? 'Ready' : 'Required' ?>
               </span>
             </div>
@@ -136,47 +136,47 @@ $pharmacy = getPharmacySettings($pdo);
         <form method="POST" class="mt-7 grid gap-4">
           <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
           <div class="grid md:grid-cols-2 gap-4">
-            <label class="text-sm font-bold text-slate-700">Pharmacy Name *
-              <input name="pharmacy_name" required value="<?= e($_POST['pharmacy_name'] ?? '') ?>" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+            <label class="text-sm font-semibold text-slate-700">Pharmacy Name *
+              <input name="pharmacy_name" required value="<?= e($_POST['pharmacy_name'] ?? '') ?>" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] px-3 py-2.5 text-sm">
             </label>
-            <label class="text-sm font-bold text-slate-700">Tagline
-              <input name="tagline" value="<?= e($_POST['tagline'] ?? 'Smart Pharmacy Suite') ?>" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+            <label class="text-sm font-semibold text-slate-700">Tagline
+              <input name="tagline" value="<?= e($_POST['tagline'] ?? 'Smart Pharmacy Suite') ?>" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] px-3 py-2.5 text-sm">
             </label>
-            <label class="text-sm font-bold text-slate-700">Phone
-              <input name="phone" value="<?= e($_POST['phone'] ?? '') ?>" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+            <label class="text-sm font-semibold text-slate-700">Phone
+              <input name="phone" value="<?= e($_POST['phone'] ?? '') ?>" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] px-3 py-2.5 text-sm">
             </label>
-            <label class="text-sm font-bold text-slate-700">DRAP License
-              <input name="license_no" value="<?= e($_POST['license_no'] ?? '') ?>" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+            <label class="text-sm font-semibold text-slate-700">DRAP License
+              <input name="license_no" value="<?= e($_POST['license_no'] ?? '') ?>" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] px-3 py-2.5 text-sm">
             </label>
           </div>
-          <label class="text-sm font-bold text-slate-700">Pharmacy Address *
-            <textarea name="address" required rows="2" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm"><?= e($_POST['address'] ?? '') ?></textarea>
+          <label class="text-sm font-semibold text-slate-700">Pharmacy Address *
+            <textarea name="address" required rows="2" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] px-3 py-2.5 text-sm"><?= e($_POST['address'] ?? '') ?></textarea>
           </label>
 
-          <div class="rounded-xl border border-slate-200 p-4">
-            <h3 class="font-extrabold text-slate-800">Administrator Account</h3>
+          <div class="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4">
+            <h3 class="font-bold text-[#0F172A]">Administrator Account</h3>
             <div class="mt-4 grid md:grid-cols-2 gap-4">
-              <label class="text-sm font-bold text-slate-700">Full Name *
-                <input name="admin_name" required value="<?= e($_POST['admin_name'] ?? '') ?>" autocomplete="name" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+              <label class="text-sm font-semibold text-slate-700">Full Name *
+                <input name="admin_name" required value="<?= e($_POST['admin_name'] ?? '') ?>" autocomplete="name" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm">
               </label>
-              <label class="text-sm font-bold text-slate-700">Username *
-                <input name="username" required value="<?= e($_POST['username'] ?? '') ?>" autocomplete="username" autocapitalize="none" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+              <label class="text-sm font-semibold text-slate-700">Username *
+                <input name="username" required value="<?= e($_POST['username'] ?? '') ?>" autocomplete="username" autocapitalize="none" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm">
               </label>
-              <label class="text-sm font-bold text-slate-700">Password * <span class="font-normal text-slate-500">(minimum 8)</span>
-                <input type="password" name="password" required minlength="8" autocomplete="new-password" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+              <label class="text-sm font-semibold text-slate-700">Password * <span class="font-normal text-slate-500">(minimum 8)</span>
+                <input type="password" name="password" required minlength="8" autocomplete="new-password" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm">
               </label>
-              <label class="text-sm font-bold text-slate-700">Confirm Password *
-                <input type="password" name="password_confirm" required minlength="8" autocomplete="new-password" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm">
+              <label class="text-sm font-semibold text-slate-700">Confirm Password *
+                <input type="password" name="password_confirm" required minlength="8" autocomplete="new-password" class="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm">
               </label>
             </div>
           </div>
 
           <div class="grid gap-3 text-sm text-slate-700">
-            <label class="flex gap-3"><input type="checkbox" name="accept_terms" required class="mt-1"><span>I accept the <a href="legal.php#terms" target="_blank" rel="noopener noreferrer" class="font-bold text-teal-700">Terms &amp; Conditions</a>.</span></label>
-            <label class="flex gap-3"><input type="checkbox" name="accept_privacy" required class="mt-1"><span>I accept the <a href="legal.php#privacy" target="_blank" rel="noopener noreferrer" class="font-bold text-teal-700">Privacy Policy</a>.</span></label>
+            <label class="flex gap-3"><input type="checkbox" name="accept_terms" required class="mt-1 accent-[#4F46E5]"><span>I accept the <a href="terms.php" target="_blank" rel="noopener noreferrer" class="font-bold text-[#4F46E5]">Terms &amp; Conditions</a>.</span></label>
+            <label class="flex gap-3"><input type="checkbox" name="accept_privacy" required class="mt-1 accent-[#4F46E5]"><span>I accept the <a href="privacy.php" target="_blank" rel="noopener noreferrer" class="font-bold text-[#4F46E5]">Privacy Policy</a>.</span></label>
           </div>
 
-          <button type="submit" <?= $allReady ? '' : 'disabled' ?> class="mt-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" <?= $allReady ? '' : 'disabled' ?> class="mt-2 rounded-full bg-[#4F46E5] hover:bg-[#3730A3] px-6 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 transition">
             <i class="fa-solid fa-download mr-2"></i>Complete Installation
           </button>
         </form>
